@@ -13,11 +13,14 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .catalog import CatalogError, describe, memories, ranges, system_names
 from .client import AlreadyInTransfer, Client, ProtocolError, wait_for_transfer
+from .coverage import coverage
 from .image import ImageError, decode_image, require_type1, type1_image
 from .ladder import LadderError, format_ladder, instruction_count, load_ladder
 from .mnemonic import MnemonicError, encode_words, instruction_catalog
 from .programs import bench_rungs, end_rungs, machine1_rungs
+from .project import ProjectError, init_project, load_project, project_image, remove_address, resolved_rungs, set_address
 from .transport import SerialTransport, TransportError
 
 REFUSED = 2
@@ -91,10 +94,56 @@ def main(argv: list[str] | None = None) -> int:
     transfer_p.add_argument("--commit", action="store_true", help="allow the USB reset")
     transfer_p.set_defaults(func=cmd_transfer)
 
+    map_p = sub.add_parser("addresses", parents=[common], help="list memory spans from the CLICK map")
+    map_p.add_argument("--memory", choices=memories())
+    map_p.add_argument("--system", action="store_true", help="list system nicknames")
+    map_p.set_defaults(func=cmd_addresses)
+
+    one_p = sub.add_parser("address", parents=[common], help="explain one address or system nickname")
+    one_p.add_argument("name")
+    one_p.set_defaults(func=cmd_address)
+
+    cover_p = sub.add_parser("coverage", parents=[common], help="what this tool can and cannot do")
+    cover_p.set_defaults(func=cmd_coverage)
+
+    project_p = sub.add_parser("project", parents=[common], help="ladder plus address nicknames")
+    project_sub = project_p.add_subparsers(dest="project_cmd", required=True)
+    init_p = project_sub.add_parser("init", parents=[common], help="create an empty project")
+    init_p.add_argument("directory")
+    init_p.set_defaults(func=cmd_project_init)
+    show_p = project_sub.add_parser("show", parents=[common], help="show project address rows")
+    show_p.add_argument("directory")
+    show_p.set_defaults(func=cmd_project_show)
+    set_p = project_sub.add_parser("address", parents=[common], help="add or replace an address row")
+    set_p.add_argument("directory")
+    set_p.add_argument("address", help="C321, Y301, DS1, ...")
+    set_p.add_argument("--nickname", default="")
+    set_p.add_argument("--comment", default="")
+    set_p.add_argument("--initial", default="")
+    set_p.add_argument("--retentive", action="store_true")
+    set_p.add_argument("--remove", action="store_true")
+    set_p.set_defaults(func=cmd_project_address)
+    check_project = project_sub.add_parser("check", parents=[common], help="resolve nicknames and encode")
+    check_project.add_argument("directory")
+    check_project.set_defaults(func=cmd_project_check)
+    encode_project = project_sub.add_parser("encode", parents=[common], help="write the type-1 image")
+    encode_project.add_argument("directory")
+    encode_project.add_argument("--out", type=Path)
+    encode_project.set_defaults(func=cmd_project_encode)
+    write_project = project_sub.add_parser(
+        "write", parents=[common, port_parent], help="download the project",
+    )
+    write_project.add_argument("directory")
+    write_project.add_argument("--commit", action="store_true")
+    write_project.set_defaults(func=cmd_project_write)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (MnemonicError, ImageError, LadderError, ProtocolError, TransportError, TimeoutError) as exc:
+    except (
+        MnemonicError, ImageError, LadderError, ProtocolError, TransportError,
+        TimeoutError, ProjectError, CatalogError,
+    ) as exc:
         return fail(args, str(exc))
     except BrokenPipeError:
         return 0
@@ -154,6 +203,123 @@ def cmd_instructions(args: argparse.Namespace) -> int:
         operand = row["operand"] or "(none)"
         print(f"{row['mnemonic']:<8} {row['opcode']}  {row['words']} words  {operand}")
     return 0
+
+
+def cmd_addresses(args: argparse.Namespace) -> int:
+    if args.system:
+        rows = system_names()
+        if args.memory:
+            rows = [row for row in rows if row["memory"] == args.memory]
+        if args.json:
+            return ok(args, "addresses", {"system": rows, "count": len(rows)})
+        for row in rows:
+            print(f"{row['memory']}{row['number']:<6} {row['nickname']}")
+        return 0
+    rows = ranges()
+    if args.memory:
+        rows = [row for row in rows if row["memory"] == args.memory]
+    if args.json:
+        return ok(args, "addresses", {"ranges": rows, "count": len(rows)})
+    for row in rows:
+        print(
+            f"{row['memory']:<4} {row['min']:>5}-{row['max']:<5} "
+            f"{row['datatype']:<6} {row['access']}"
+        )
+    return 0
+
+
+def cmd_address(args: argparse.Namespace) -> int:
+    record = describe(args.name)
+    if args.json:
+        return ok(args, "address", record)
+    nickname = record.get("system_nickname", "")
+    ladder = "ladder" if record["ladder"] else "not encoded"
+    print(
+        f"{record['address']} {nickname} {record['datatype']} {record['access']} "
+        f"{record['listed_in']} {ladder} {record['ladder_word']}".rstrip()
+    )
+    return 0
+
+
+def cmd_coverage(args: argparse.Namespace) -> int:
+    rows = coverage()
+    if args.json:
+        return ok(args, "coverage", {"areas": rows})
+    for row in rows:
+        print(f"{row['status']:<8} {row['id']}")
+        print(f"         {row['detail']}")
+    return 0
+
+
+def cmd_project_init(args: argparse.Namespace) -> int:
+    root = init_project(args.directory)
+    return ok(args, "project-init", {"path": str(root)}, f"created {root}")
+
+
+def cmd_project_show(args: argparse.Namespace) -> int:
+    document = load_project(args.directory)
+    if args.json:
+        return ok(args, "project-show", {"project": document})
+    print(f"{document['cpu']} {document['ladder']} {len(document['addresses'])} addresses")
+    for row in document["addresses"]:
+        nickname = row["nickname"] or "-"
+        print(f"{row['memory']}{row['number']:<6} {nickname} {row['comment']}")
+    return 0
+
+
+def cmd_project_address(args: argparse.Namespace) -> int:
+    parsed = describe(args.address)
+    if args.remove:
+        remove_address(args.directory, parsed["memory"], parsed["number"])
+        return ok(args, "project-address", {"removed": parsed["address"]}, f"removed {parsed['address']}")
+    record = set_address(
+        args.directory,
+        parsed["memory"],
+        parsed["number"],
+        nickname=args.nickname,
+        comment=args.comment,
+        initial=args.initial,
+        retentive=args.retentive,
+    )
+    return ok(args, "project-address", {"address": record}, f"set {record['memory']}{record['number']}")
+
+
+def cmd_project_check(args: argparse.Namespace) -> int:
+    rungs = resolved_rungs(args.directory)
+    image = project_image(args.directory)
+    return ok(args, "project-check", {
+        "instructions": instruction_count(rungs),
+        "bytes": len(image),
+        "sha256": _sha(image),
+    }, f"{instruction_count(rungs)} instructions, {len(image)} bytes, {_sha(image)}")
+
+
+def cmd_project_encode(args: argparse.Namespace) -> int:
+    image = project_image(args.directory)
+    if args.out:
+        _write_bytes(args.out, image)
+    payload = {"bytes": len(image), "sha256": _sha(image), "path": str(args.out) if args.out else ""}
+    if args.json and not args.out:
+        payload["image_hex"] = image.hex()
+    text = image.hex() if not args.json and not args.out else f"{len(image)} bytes {_sha(image)}"
+    return ok(args, "project-encode", payload, text)
+
+
+def cmd_project_write(args: argparse.Namespace) -> int:
+    image = project_image(args.directory)
+    summary = {
+        "port": args.port,
+        "bytes": len(image),
+        "sha256": _sha(image),
+        "instructions": instruction_count(resolved_rungs(args.directory)),
+    }
+    if not args.commit:
+        summary["error"] = "refusing to write the CPU without --commit"
+        return finish(args, "project-write", summary, False, REFUSED, summary["error"])
+    with SerialTransport(args.port) as transport:
+        Client(transport).write_image(image)
+    summary["match"] = True
+    return ok(args, "project-write", summary, f"wrote {len(image)} bytes, readback matched")
 
 
 def cmd_example(args: argparse.Namespace) -> int:

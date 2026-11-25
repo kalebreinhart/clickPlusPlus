@@ -29,7 +29,19 @@ EOP bare
 
 `EOP` with no operand stores the opcode plus `FFFF`. `EOP bare` is the single word at the end of the bench CPU file. The CPU accepted both.
 
-`clickplusplus instructions` lists every mnemonic. From Python:
+`clickplusplus instructions` lists every mnemonic. `clickplusplus addresses` lists the CLICK memory map, and `clickplusplus address SC11` explains one address or system nickname. `clickplusplus coverage` says what is encoded, what is only catalogued, and what is still closed.
+
+A project is a directory, not a `.ckp`. It holds the ladder and address rows (nickname, comment, initial value, retentive). A nickname in the ladder is rewritten to its address before encode.
+
+```bash
+clickplusplus project init pump
+clickplusplus project address pump C321 --nickname RunPermit
+clickplusplus project check pump --json
+```
+
+`SC`, `SD`, and the data registers (`DS`, `DD`, `DF`, `DH`, `TD`, `CTD`, `TXT`) are named. They are not written into ladder words yet. Runtime data reads, module setup, and Software Setup are not wired: the V-memory class numbers and the `Project.ini` keys are not tied to those names. Firmware and `.ckp` files stay out of this tool.
+
+From Python:
 
 ```python
 from clickplusplus import load_ladder, type1_image

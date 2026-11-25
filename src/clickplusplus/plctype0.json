@@ -1,0 +1,2446 @@
+{
+  "source": "CLICK Programming Software 3.92 PLCType0 memory map",
+  "ranges": [
+    {
+      "memory": "X",
+      "min": 1,
+      "max": 16,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 21,
+      "max": 36,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 101,
+      "max": 116,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 201,
+      "max": 216,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 301,
+      "max": 316,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 401,
+      "max": 416,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 501,
+      "max": 516,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 601,
+      "max": 616,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 701,
+      "max": 716,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "X",
+      "min": 801,
+      "max": 816,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 1,
+      "max": 16,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 21,
+      "max": 36,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 101,
+      "max": 116,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 201,
+      "max": 216,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 301,
+      "max": 316,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 401,
+      "max": 416,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 501,
+      "max": 516,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 601,
+      "max": 616,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 701,
+      "max": 716,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "Y",
+      "min": 801,
+      "max": 816,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "T",
+      "min": 1,
+      "max": 500,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "CT",
+      "min": 1,
+      "max": 250,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "C",
+      "min": 1,
+      "max": 2000,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 1,
+      "max": 49,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 50,
+      "max": 51,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 52,
+      "max": 52,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 53,
+      "max": 53,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 54,
+      "max": 54,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 55,
+      "max": 55,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 56,
+      "max": 59,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 60,
+      "max": 61,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 62,
+      "max": 64,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 65,
+      "max": 67,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 68,
+      "max": 74,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 75,
+      "max": 76,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 77,
+      "max": 119,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 120,
+      "max": 121,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 122,
+      "max": 302,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 303,
+      "max": 306,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 307,
+      "max": 322,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SC",
+      "min": 323,
+      "max": 326,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SC",
+      "min": 327,
+      "max": 1000,
+      "datatype": "BIT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "DS",
+      "min": 1,
+      "max": 4500,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "DD",
+      "min": 1,
+      "max": 1000,
+      "datatype": "INT2",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "DF",
+      "min": 1,
+      "max": 500,
+      "datatype": "FLOAT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "DH",
+      "min": 1,
+      "max": 500,
+      "datatype": "HEX",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 1,
+      "max": 28,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 29,
+      "max": 29,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 30,
+      "max": 30,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 31,
+      "max": 32,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 33,
+      "max": 33,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 34,
+      "max": 36,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 37,
+      "max": 39,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 40,
+      "max": 42,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 43,
+      "max": 49,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 50,
+      "max": 51,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 52,
+      "max": 59,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 60,
+      "max": 61,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 62,
+      "max": 100,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 101,
+      "max": 105,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 106,
+      "max": 108,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 109,
+      "max": 111,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 112,
+      "max": 114,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 115,
+      "max": 139,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 140,
+      "max": 147,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 148,
+      "max": 213,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "SD",
+      "min": 214,
+      "max": 215,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    },
+    {
+      "memory": "SD",
+      "min": 216,
+      "max": 1000,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "TD",
+      "min": 1,
+      "max": 500,
+      "datatype": "INT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "CTD",
+      "min": 1,
+      "max": 250,
+      "datatype": "INT2",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "TXT",
+      "min": 1,
+      "max": 1000,
+      "datatype": "TEXT",
+      "can_change_datatype": false,
+      "can_change_initial": true,
+      "can_change_retentive": true,
+      "access": "R/W"
+    },
+    {
+      "memory": "XD",
+      "min": 0,
+      "max": 17,
+      "datatype": "HEX",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R"
+    },
+    {
+      "memory": "YD",
+      "min": 0,
+      "max": 17,
+      "datatype": "HEX",
+      "can_change_datatype": false,
+      "can_change_initial": false,
+      "can_change_retentive": false,
+      "access": "R/W"
+    }
+  ],
+  "system": [
+    {
+      "memory": "SC",
+      "number": 1,
+      "nickname": "_Always_ON"
+    },
+    {
+      "memory": "SC",
+      "number": 2,
+      "nickname": "_1st_SCAN"
+    },
+    {
+      "memory": "SC",
+      "number": 3,
+      "nickname": "_SCAN_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 4,
+      "nickname": "_10ms_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 5,
+      "nickname": "_100ms_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 6,
+      "nickname": "_500ms_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 7,
+      "nickname": "_1sec_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 8,
+      "nickname": "_1min_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 9,
+      "nickname": "_1hour_Clock"
+    },
+    {
+      "memory": "SC",
+      "number": 10,
+      "nickname": "_Mode_Switch"
+    },
+    {
+      "memory": "SC",
+      "number": 11,
+      "nickname": "_PLC_Mode"
+    },
+    {
+      "memory": "SC",
+      "number": 19,
+      "nickname": "_PLC Error"
+    },
+    {
+      "memory": "SC",
+      "number": 20,
+      "nickname": "_I/O Module Error"
+    },
+    {
+      "memory": "SC",
+      "number": 21,
+      "nickname": "_System Config Error"
+    },
+    {
+      "memory": "SC",
+      "number": 22,
+      "nickname": "_I/O Config Error"
+    },
+    {
+      "memory": "SC",
+      "number": 23,
+      "nickname": "_Memory Check Error"
+    },
+    {
+      "memory": "SC",
+      "number": 24,
+      "nickname": "_Project File Error"
+    },
+    {
+      "memory": "SC",
+      "number": 25,
+      "nickname": "_Firmware Version Error"
+    },
+    {
+      "memory": "SC",
+      "number": 26,
+      "nickname": "_Watchdog Timer Error"
+    },
+    {
+      "memory": "SC",
+      "number": 27,
+      "nickname": "_Lost SDRAM Data"
+    },
+    {
+      "memory": "SC",
+      "number": 28,
+      "nickname": "_Battery Low Voltage"
+    },
+    {
+      "memory": "SC",
+      "number": 29,
+      "nickname": "_Battery Replacement"
+    },
+    {
+      "memory": "SC",
+      "number": 30,
+      "nickname": "_Run Edit Project Error"
+    },
+    {
+      "memory": "SC",
+      "number": 31,
+      "nickname": "_Sub_CPU_FW_Ver_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 32,
+      "nickname": "_C2INT_FW_Ver_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 33,
+      "nickname": "_CPLD Version Error"
+    },
+    {
+      "memory": "SC",
+      "number": 40,
+      "nickname": "_Division_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 43,
+      "nickname": "_Out_of_Range"
+    },
+    {
+      "memory": "SC",
+      "number": 44,
+      "nickname": "_Address_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 46,
+      "nickname": "_Math_Operation_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 50,
+      "nickname": "_PLC_Mode_Change_to_STOP"
+    },
+    {
+      "memory": "SC",
+      "number": 51,
+      "nickname": "_Watchdog_Timer_Reset"
+    },
+    {
+      "memory": "SC",
+      "number": 53,
+      "nickname": "_RTC_Date_Change"
+    },
+    {
+      "memory": "SC",
+      "number": 54,
+      "nickname": "_RTC_Date_Change_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 55,
+      "nickname": "_RTC_Time_Change"
+    },
+    {
+      "memory": "SC",
+      "number": 56,
+      "nickname": "_RTC_Time_Change_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 60,
+      "nickname": "_BT_Disable_Pairing"
+    },
+    {
+      "memory": "SC",
+      "number": 61,
+      "nickname": "_BT_Activate_Pairing"
+    },
+    {
+      "memory": "SC",
+      "number": 62,
+      "nickname": "_BT_Paired_Devices"
+    },
+    {
+      "memory": "SC",
+      "number": 63,
+      "nickname": "_BT_Pairing_SW_State"
+    },
+    {
+      "memory": "SC",
+      "number": 64,
+      "nickname": "_RemotePLC_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 65,
+      "nickname": "_SD_Eject"
+    },
+    {
+      "memory": "SC",
+      "number": 66,
+      "nickname": "_SD_Delete_All"
+    },
+    {
+      "memory": "SC",
+      "number": 67,
+      "nickname": "_SD_Copy_System"
+    },
+    {
+      "memory": "SC",
+      "number": 68,
+      "nickname": "_SD_Ready_To_Use"
+    },
+    {
+      "memory": "SC",
+      "number": 69,
+      "nickname": "_SD_Write_Status"
+    },
+    {
+      "memory": "SC",
+      "number": 70,
+      "nickname": "_SD_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 75,
+      "nickname": "_WLAN_Reset"
+    },
+    {
+      "memory": "SC",
+      "number": 76,
+      "nickname": "_Sub_CPU_Reset"
+    },
+    {
+      "memory": "SC",
+      "number": 80,
+      "nickname": "_WLAN_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 81,
+      "nickname": "_WLAN_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 82,
+      "nickname": "_WLAN_Connection_Limit"
+    },
+    {
+      "memory": "SC",
+      "number": 83,
+      "nickname": "_WLAN_IP_Resolved"
+    },
+    {
+      "memory": "SC",
+      "number": 84,
+      "nickname": "_WLAN_Connected"
+    },
+    {
+      "memory": "SC",
+      "number": 86,
+      "nickname": "_WLAN_DHCP_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 87,
+      "nickname": "_WLAN_DNS_Success"
+    },
+    {
+      "memory": "SC",
+      "number": 88,
+      "nickname": "_WLAN_DNS_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 90,
+      "nickname": "_Port_1_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 91,
+      "nickname": "_Port_1_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 92,
+      "nickname": "_Port_1_Connection_Limit"
+    },
+    {
+      "memory": "SC",
+      "number": 93,
+      "nickname": "_Port_1_IP_Resolved"
+    },
+    {
+      "memory": "SC",
+      "number": 94,
+      "nickname": "_Port_1_Link_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 95,
+      "nickname": "_Port_1_100MBIT_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 96,
+      "nickname": "_Port_1_DHCP_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 97,
+      "nickname": "_Port_1_DNS_Success"
+    },
+    {
+      "memory": "SC",
+      "number": 98,
+      "nickname": "_Port_1_DNS_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 100,
+      "nickname": "_Port_2_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 101,
+      "nickname": "_Port_2_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 102,
+      "nickname": "_Port_3_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 103,
+      "nickname": "_Port_3_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 111,
+      "nickname": "_EIP_Con1_ConOnline"
+    },
+    {
+      "memory": "SC",
+      "number": 112,
+      "nickname": "_EIP_Con1_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 113,
+      "nickname": "_EIP_Con1_Originator_Run"
+    },
+    {
+      "memory": "SC",
+      "number": 114,
+      "nickname": "_EIP_Con2_ConOnline"
+    },
+    {
+      "memory": "SC",
+      "number": 115,
+      "nickname": "_EIP_Con2_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 116,
+      "nickname": "_EIP_Con2_Originator_Run"
+    },
+    {
+      "memory": "SC",
+      "number": 120,
+      "nickname": "_Network Time_Request"
+    },
+    {
+      "memory": "SC",
+      "number": 121,
+      "nickname": "_Network Time_DST"
+    },
+    {
+      "memory": "SC",
+      "number": 122,
+      "nickname": "_Network Time_Processing"
+    },
+    {
+      "memory": "SC",
+      "number": 123,
+      "nickname": "_Network Time_Error"
+    },
+    {
+      "memory": "SC",
+      "number": 131,
+      "nickname": "_Password_Failure_Detect"
+    },
+    {
+      "memory": "SC",
+      "number": 132,
+      "nickname": "_Password_Locked_Out"
+    },
+    {
+      "memory": "SC",
+      "number": 133,
+      "nickname": "_Port1_AL_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 134,
+      "nickname": "_Port1_AL_Denied_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 135,
+      "nickname": "_WLAN_AL_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 136,
+      "nickname": "_WLAN_AL_Denied_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 140,
+      "nickname": "_S0_P1_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 141,
+      "nickname": "_S0_P1_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 142,
+      "nickname": "_S0_P2_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 143,
+      "nickname": "_S0_P2_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 144,
+      "nickname": "_S1_P1_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 145,
+      "nickname": "_S1_P1_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 146,
+      "nickname": "_S1_P2_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 147,
+      "nickname": "_S1_P2_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 150,
+      "nickname": "_PTO_Axis1_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 151,
+      "nickname": "_PTO_Axis2_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 152,
+      "nickname": "_PTO_Axis3_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 202,
+      "nickname": "_Fixed_Scan_Mode"
+    },
+    {
+      "memory": "SC",
+      "number": 203,
+      "nickname": "_Battery_Installed"
+    },
+    {
+      "memory": "SC",
+      "number": 301,
+      "nickname": "_S0INT_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 302,
+      "nickname": "_S0INT_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 303,
+      "nickname": "_S0INT_Reset"
+    },
+    {
+      "memory": "SC",
+      "number": 304,
+      "nickname": "_S0INT_SD_EJECT"
+    },
+    {
+      "memory": "SC",
+      "number": 305,
+      "nickname": "_S0INT_SD_Delete_All"
+    },
+    {
+      "memory": "SC",
+      "number": 306,
+      "nickname": "_S0INT_SD_Copy_System"
+    },
+    {
+      "memory": "SC",
+      "number": 307,
+      "nickname": "_S0INT_SD_Ready_To_Use"
+    },
+    {
+      "memory": "SC",
+      "number": 309,
+      "nickname": "_S0INT_IP_Resolved"
+    },
+    {
+      "memory": "SC",
+      "number": 310,
+      "nickname": "_S0INT_Link_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 311,
+      "nickname": "_S0INT_100M_Bit_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 312,
+      "nickname": "_S0INT_DHCP_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 315,
+      "nickname": "_S0INT_Application_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 321,
+      "nickname": "_S1INT_Ready_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 322,
+      "nickname": "_S1INT_Error_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 323,
+      "nickname": "_S1INT_Reset"
+    },
+    {
+      "memory": "SC",
+      "number": 324,
+      "nickname": "_S1INT_SD_EJECT"
+    },
+    {
+      "memory": "SC",
+      "number": 325,
+      "nickname": "_S1INT_SD_Delete_All"
+    },
+    {
+      "memory": "SC",
+      "number": 326,
+      "nickname": "_S1INT_SD_Copy_System"
+    },
+    {
+      "memory": "SC",
+      "number": 327,
+      "nickname": "_S1INT_SD_Ready_To_Use"
+    },
+    {
+      "memory": "SC",
+      "number": 329,
+      "nickname": "_S1INT_IP_Resolved"
+    },
+    {
+      "memory": "SC",
+      "number": 330,
+      "nickname": "_S1INT_Link_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 331,
+      "nickname": "_S1INT_100M_Bit_Flag"
+    },
+    {
+      "memory": "SC",
+      "number": 332,
+      "nickname": "_S1INT_DHCP_Enabled"
+    },
+    {
+      "memory": "SC",
+      "number": 335,
+      "nickname": "_S1INT_Application_Flag"
+    },
+    {
+      "memory": "SD",
+      "number": 1,
+      "nickname": "_PLC_Error_Code"
+    },
+    {
+      "memory": "SD",
+      "number": 5,
+      "nickname": "_Firmware_Version_L"
+    },
+    {
+      "memory": "SD",
+      "number": 6,
+      "nickname": "_Firmware_Version_H"
+    },
+    {
+      "memory": "SD",
+      "number": 7,
+      "nickname": "_Sub_Firmware_Version_L"
+    },
+    {
+      "memory": "SD",
+      "number": 8,
+      "nickname": "_Sub_Firmware_Version_H"
+    },
+    {
+      "memory": "SD",
+      "number": 9,
+      "nickname": "_Scan_Counter"
+    },
+    {
+      "memory": "SD",
+      "number": 10,
+      "nickname": "_Current_Scan_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 11,
+      "nickname": "_Minimum_Scan_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 12,
+      "nickname": "_Maximum_Scan_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 13,
+      "nickname": "_Fixed_Scan_Time_Setup"
+    },
+    {
+      "memory": "SD",
+      "number": 14,
+      "nickname": "_Interrupt_Scan_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 19,
+      "nickname": "_RTC_Year(4 digits)"
+    },
+    {
+      "memory": "SD",
+      "number": 20,
+      "nickname": "_RTC_Year(2 digits)"
+    },
+    {
+      "memory": "SD",
+      "number": 21,
+      "nickname": "_RTC_Month"
+    },
+    {
+      "memory": "SD",
+      "number": 22,
+      "nickname": "_RTC_Day"
+    },
+    {
+      "memory": "SD",
+      "number": 23,
+      "nickname": "_RTC_Day_of_The_Week"
+    },
+    {
+      "memory": "SD",
+      "number": 24,
+      "nickname": "_RTC_Hour"
+    },
+    {
+      "memory": "SD",
+      "number": 25,
+      "nickname": "_RTC_Minute"
+    },
+    {
+      "memory": "SD",
+      "number": 26,
+      "nickname": "_RTC_Second"
+    },
+    {
+      "memory": "SD",
+      "number": 29,
+      "nickname": "_RTC_New_Year(4 digits)"
+    },
+    {
+      "memory": "SD",
+      "number": 31,
+      "nickname": "_RTC_New_Month"
+    },
+    {
+      "memory": "SD",
+      "number": 32,
+      "nickname": "_RTC_New_Day"
+    },
+    {
+      "memory": "SD",
+      "number": 34,
+      "nickname": "_RTC_New_Hour"
+    },
+    {
+      "memory": "SD",
+      "number": 35,
+      "nickname": "_RTC_New_Minute"
+    },
+    {
+      "memory": "SD",
+      "number": 36,
+      "nickname": "_RTC_New_Second"
+    },
+    {
+      "memory": "SD",
+      "number": 40,
+      "nickname": "_Port1_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 41,
+      "nickname": "_Port1_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 42,
+      "nickname": "_Port1_Rcv_Pkt_High_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 50,
+      "nickname": "_Port2_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 51,
+      "nickname": "_Port2_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 60,
+      "nickname": "_Port3_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 61,
+      "nickname": "_Port3_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 62,
+      "nickname": "_BT_Paired_Device_Count"
+    },
+    {
+      "memory": "SD",
+      "number": 63,
+      "nickname": "_SD_Total_Memory_L"
+    },
+    {
+      "memory": "SD",
+      "number": 64,
+      "nickname": "_SD_Total_Memory_H"
+    },
+    {
+      "memory": "SD",
+      "number": 65,
+      "nickname": "_SD_Free_Memory_L"
+    },
+    {
+      "memory": "SD",
+      "number": 66,
+      "nickname": "_SD_Free_Memory_H"
+    },
+    {
+      "memory": "SD",
+      "number": 67,
+      "nickname": "_SD_Used_Memory_L"
+    },
+    {
+      "memory": "SD",
+      "number": 68,
+      "nickname": "_SD_Used_Memory_H"
+    },
+    {
+      "memory": "SD",
+      "number": 69,
+      "nickname": "_SD_Error_Information"
+    },
+    {
+      "memory": "SD",
+      "number": 70,
+      "nickname": "_SD_Log_File_Number"
+    },
+    {
+      "memory": "SD",
+      "number": 80,
+      "nickname": "_Port1_IP_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 81,
+      "nickname": "_Port1_IP_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 82,
+      "nickname": "_Port1_IP_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 83,
+      "nickname": "_Port1_IP_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 84,
+      "nickname": "_Port1_Subnet_Mask1"
+    },
+    {
+      "memory": "SD",
+      "number": 85,
+      "nickname": "_Port1_Subnet_Mask2"
+    },
+    {
+      "memory": "SD",
+      "number": 86,
+      "nickname": "_Port1_Subnet_Mask3"
+    },
+    {
+      "memory": "SD",
+      "number": 87,
+      "nickname": "_Port1_Subnet_Mask4"
+    },
+    {
+      "memory": "SD",
+      "number": 88,
+      "nickname": "_Port1_Default_Gateway1"
+    },
+    {
+      "memory": "SD",
+      "number": 89,
+      "nickname": "_Port1_Default_Gateway2"
+    },
+    {
+      "memory": "SD",
+      "number": 90,
+      "nickname": "_Port1_Default_Gateway3"
+    },
+    {
+      "memory": "SD",
+      "number": 91,
+      "nickname": "_Port1_Default_Gateway4"
+    },
+    {
+      "memory": "SD",
+      "number": 101,
+      "nickname": "_EIP_ModuleStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 102,
+      "nickname": "_EIP_IdentityStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 103,
+      "nickname": "_EIP_Con1_NodeStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 104,
+      "nickname": "_EIP_Con1_GeneralStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 105,
+      "nickname": "_EIP_Con1_ExtendedStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 106,
+      "nickname": "_EIP_Con1_LostCount"
+    },
+    {
+      "memory": "SD",
+      "number": 107,
+      "nickname": "_EIP_Con1_DisConCount"
+    },
+    {
+      "memory": "SD",
+      "number": 108,
+      "nickname": "_EIP_Con1_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 109,
+      "nickname": "_EIP_Con2_NodeStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 110,
+      "nickname": "_EIP_Con2_GeneralStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 111,
+      "nickname": "_EIP_Con2_ExtendedStatus"
+    },
+    {
+      "memory": "SD",
+      "number": 112,
+      "nickname": "_EIP_Con2_LostCount"
+    },
+    {
+      "memory": "SD",
+      "number": 113,
+      "nickname": "_EIP_Con2_DisConCount"
+    },
+    {
+      "memory": "SD",
+      "number": 114,
+      "nickname": "_EIP_Con2_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 131,
+      "nickname": "_Password_Failed_Count"
+    },
+    {
+      "memory": "SD",
+      "number": 132,
+      "nickname": "_Port1_AL_Denied_No1_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 133,
+      "nickname": "_WLAN_AL_Denied_No1_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 134,
+      "nickname": "_Port1_AL_Denied_Count"
+    },
+    {
+      "memory": "SD",
+      "number": 135,
+      "nickname": "_WLAN_AL_Denied_Count"
+    },
+    {
+      "memory": "SD",
+      "number": 140,
+      "nickname": "_S0_P1_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 141,
+      "nickname": "_S0_P1_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 142,
+      "nickname": "_S0_P2_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 143,
+      "nickname": "_S0_P2_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 144,
+      "nickname": "_S1_P1_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 145,
+      "nickname": "_S1_P1_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 146,
+      "nickname": "_S1_P2_Received_Data_Len"
+    },
+    {
+      "memory": "SD",
+      "number": 147,
+      "nickname": "_S1_P2_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 150,
+      "nickname": "_RemotePLC_Connect_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 188,
+      "nickname": "_Port1_MAC_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 189,
+      "nickname": "_Port1_MAC_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 190,
+      "nickname": "_Port1_MAC_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 191,
+      "nickname": "_Port1_MAC_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 192,
+      "nickname": "_Port1_MAC_Address5"
+    },
+    {
+      "memory": "SD",
+      "number": 193,
+      "nickname": "_Port1_MAC_Address6"
+    },
+    {
+      "memory": "SD",
+      "number": 194,
+      "nickname": "_WLAN_ST_MAC_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 195,
+      "nickname": "_WLAN_ST_MAC_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 196,
+      "nickname": "_WLAN_ST_MAC_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 197,
+      "nickname": "_WLAN_ST_MAC_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 198,
+      "nickname": "_WLAN_ST_MAC_Address5"
+    },
+    {
+      "memory": "SD",
+      "number": 199,
+      "nickname": "_WLAN_ST_MAC_Address6"
+    },
+    {
+      "memory": "SD",
+      "number": 200,
+      "nickname": "_WLAN_IP_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 201,
+      "nickname": "_WLAN_IP_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 202,
+      "nickname": "_WLAN_IP_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 203,
+      "nickname": "_WLAN_IP_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 204,
+      "nickname": "_WLAN_Subnet_Mask1"
+    },
+    {
+      "memory": "SD",
+      "number": 205,
+      "nickname": "_WLAN_Subnet_Mask2"
+    },
+    {
+      "memory": "SD",
+      "number": 206,
+      "nickname": "_WLAN_Subnet_Mask3"
+    },
+    {
+      "memory": "SD",
+      "number": 207,
+      "nickname": "_WLAN_Subnet_Mask4"
+    },
+    {
+      "memory": "SD",
+      "number": 208,
+      "nickname": "_WLAN_Default_Gateway1"
+    },
+    {
+      "memory": "SD",
+      "number": 209,
+      "nickname": "_WLAN_Default_Gateway2"
+    },
+    {
+      "memory": "SD",
+      "number": 210,
+      "nickname": "_WLAN_Default_Gateway3"
+    },
+    {
+      "memory": "SD",
+      "number": 211,
+      "nickname": "_WLAN_Default_Gateway4"
+    },
+    {
+      "memory": "SD",
+      "number": 212,
+      "nickname": "_WLAN_Signal_Strength"
+    },
+    {
+      "memory": "SD",
+      "number": 213,
+      "nickname": "_WLAN_Connection_Status"
+    },
+    {
+      "memory": "SD",
+      "number": 214,
+      "nickname": "_WLAN_No_Comm_Time"
+    },
+    {
+      "memory": "SD",
+      "number": 215,
+      "nickname": "_WLAN_Rcv_Pkt_High_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 216,
+      "nickname": "_WLAN_Connected_Channel"
+    },
+    {
+      "memory": "SD",
+      "number": 217,
+      "nickname": "_WLAN_Country_Code"
+    },
+    {
+      "memory": "SD",
+      "number": 218,
+      "nickname": "_WLAN_No_Connect_Status"
+    },
+    {
+      "memory": "SD",
+      "number": 301,
+      "nickname": "_S0_ModuleId"
+    },
+    {
+      "memory": "SD",
+      "number": 302,
+      "nickname": "_S0_Major_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 303,
+      "nickname": "_S0_Minor_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 304,
+      "nickname": "_S0_Hotfix_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 305,
+      "nickname": "_S0_Release_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 306,
+      "nickname": "_S0_CPU_USAGE"
+    },
+    {
+      "memory": "SD",
+      "number": 307,
+      "nickname": "_S0_MEM_USAGE"
+    },
+    {
+      "memory": "SD",
+      "number": 308,
+      "nickname": "_S0_ERROR_CODE"
+    },
+    {
+      "memory": "SD",
+      "number": 309,
+      "nickname": "_S0_SD_TOTAL_MEM_L"
+    },
+    {
+      "memory": "SD",
+      "number": 310,
+      "nickname": "_S0_SD_TOTAL_MEM_H"
+    },
+    {
+      "memory": "SD",
+      "number": 311,
+      "nickname": "_S0_SD_FREE_MEM_L"
+    },
+    {
+      "memory": "SD",
+      "number": 312,
+      "nickname": "_S0_SD_FREE_MEM_H"
+    },
+    {
+      "memory": "SD",
+      "number": 313,
+      "nickname": "_S0_SD_USED_MEM_L"
+    },
+    {
+      "memory": "SD",
+      "number": 314,
+      "nickname": "_S0_SD_USED_MEM_H"
+    },
+    {
+      "memory": "SD",
+      "number": 315,
+      "nickname": "_S0_ETH_IP_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 316,
+      "nickname": "_S0_ETH_IP_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 317,
+      "nickname": "_S0_ETH_IP_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 318,
+      "nickname": "_S0_ETH_IP_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 319,
+      "nickname": "_S0_ETH_Subnet_Mask1"
+    },
+    {
+      "memory": "SD",
+      "number": 320,
+      "nickname": "_S0_ETH_Subnet_Mask2"
+    },
+    {
+      "memory": "SD",
+      "number": 321,
+      "nickname": "_S0_ETH_Subnet_Mask3"
+    },
+    {
+      "memory": "SD",
+      "number": 322,
+      "nickname": "_S0_ETH_Subnet_Mask4"
+    },
+    {
+      "memory": "SD",
+      "number": 323,
+      "nickname": "_S0_ETH_Default_Gateway1"
+    },
+    {
+      "memory": "SD",
+      "number": 324,
+      "nickname": "_S0_ETH_Default_Gateway2"
+    },
+    {
+      "memory": "SD",
+      "number": 325,
+      "nickname": "_S0_ETH_Default_Gateway3"
+    },
+    {
+      "memory": "SD",
+      "number": 326,
+      "nickname": "_S0_ETH_Default_Gateway4"
+    },
+    {
+      "memory": "SD",
+      "number": 327,
+      "nickname": "_S0_ETH_MAC_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 328,
+      "nickname": "_S0_ETH_MAC_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 329,
+      "nickname": "_S0_ETH_MAC_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 330,
+      "nickname": "_S0_ETH_MAC_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 331,
+      "nickname": "_S0_ETH_MAC_Address5"
+    },
+    {
+      "memory": "SD",
+      "number": 332,
+      "nickname": "_S0_ETH_MAC_Address6"
+    },
+    {
+      "memory": "SD",
+      "number": 333,
+      "nickname": "_S0_USB_IP_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 334,
+      "nickname": "_S0_USB_IP_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 335,
+      "nickname": "_S0_USB_IP_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 336,
+      "nickname": "_S0_USB_IP_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 337,
+      "nickname": "_S0_USB_Subnet_Mask1"
+    },
+    {
+      "memory": "SD",
+      "number": 338,
+      "nickname": "_S0_USB_Subnet_Mask2"
+    },
+    {
+      "memory": "SD",
+      "number": 339,
+      "nickname": "_S0_USB_Subnet_Mask3"
+    },
+    {
+      "memory": "SD",
+      "number": 340,
+      "nickname": "_S0_USB_Subnet_Mask4"
+    },
+    {
+      "memory": "SD",
+      "number": 341,
+      "nickname": "_S0_USB_Default_Gateway1"
+    },
+    {
+      "memory": "SD",
+      "number": 342,
+      "nickname": "_S0_USB_Default_Gateway2"
+    },
+    {
+      "memory": "SD",
+      "number": 343,
+      "nickname": "_S0_USB_Default_Gateway3"
+    },
+    {
+      "memory": "SD",
+      "number": 344,
+      "nickname": "_S0_USB_Default_Gateway4"
+    },
+    {
+      "memory": "SD",
+      "number": 345,
+      "nickname": "_S0_USB_MAC_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 346,
+      "nickname": "_S0_USB_MAC_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 347,
+      "nickname": "_S0_USB_MAC_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 348,
+      "nickname": "_S0_USB_MAC_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 349,
+      "nickname": "_S0_USB_MAC_Address5"
+    },
+    {
+      "memory": "SD",
+      "number": 350,
+      "nickname": "_S0_USB_MAC_Address6"
+    },
+    {
+      "memory": "SD",
+      "number": 351,
+      "nickname": "_S0_Application_USAGE"
+    },
+    {
+      "memory": "SD",
+      "number": 352,
+      "nickname": "_S0_Session_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 353,
+      "nickname": "_S0_DataUpdateCycleTime"
+    },
+    {
+      "memory": "SD",
+      "number": 401,
+      "nickname": "_S1_ModuleId"
+    },
+    {
+      "memory": "SD",
+      "number": 402,
+      "nickname": "_S1_Major_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 403,
+      "nickname": "_S1_Minor_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 404,
+      "nickname": "_S1_Hotfix_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 405,
+      "nickname": "_S1_Release_Version"
+    },
+    {
+      "memory": "SD",
+      "number": 406,
+      "nickname": "_S1_CPU_USAGE"
+    },
+    {
+      "memory": "SD",
+      "number": 407,
+      "nickname": "_S1_MEM_USAGE"
+    },
+    {
+      "memory": "SD",
+      "number": 408,
+      "nickname": "_S1_ERROR_CODE"
+    },
+    {
+      "memory": "SD",
+      "number": 409,
+      "nickname": "_S1_SD_TOTAL_MEM_L"
+    },
+    {
+      "memory": "SD",
+      "number": 410,
+      "nickname": "_S1_SD_TOTAL_MEM_H"
+    },
+    {
+      "memory": "SD",
+      "number": 411,
+      "nickname": "_S1_SD_FREE_MEM_L"
+    },
+    {
+      "memory": "SD",
+      "number": 412,
+      "nickname": "_S1_SD_FREE_MEM_H"
+    },
+    {
+      "memory": "SD",
+      "number": 413,
+      "nickname": "_S1_SD_USED_MEM_L"
+    },
+    {
+      "memory": "SD",
+      "number": 414,
+      "nickname": "_S1_SD_USED_MEM_H"
+    },
+    {
+      "memory": "SD",
+      "number": 415,
+      "nickname": "_S1_ETH_IP_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 416,
+      "nickname": "_S1_ETH_IP_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 417,
+      "nickname": "_S1_ETH_IP_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 418,
+      "nickname": "_S1_ETH_IP_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 419,
+      "nickname": "_S1_ETH_Subnet_Mask1"
+    },
+    {
+      "memory": "SD",
+      "number": 420,
+      "nickname": "_S1_ETH_Subnet_Mask2"
+    },
+    {
+      "memory": "SD",
+      "number": 421,
+      "nickname": "_S1_ETH_Subnet_Mask3"
+    },
+    {
+      "memory": "SD",
+      "number": 422,
+      "nickname": "_S1_ETH_Subnet_Mask4"
+    },
+    {
+      "memory": "SD",
+      "number": 423,
+      "nickname": "_S1_ETH_Default_Gateway1"
+    },
+    {
+      "memory": "SD",
+      "number": 424,
+      "nickname": "_S1_ETH_Default_Gateway2"
+    },
+    {
+      "memory": "SD",
+      "number": 425,
+      "nickname": "_S1_ETH_Default_Gateway3"
+    },
+    {
+      "memory": "SD",
+      "number": 426,
+      "nickname": "_S1_ETH_Default_Gateway4"
+    },
+    {
+      "memory": "SD",
+      "number": 427,
+      "nickname": "_S1_ETH_MAC_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 428,
+      "nickname": "_S1_ETH_MAC_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 429,
+      "nickname": "_S1_ETH_MAC_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 430,
+      "nickname": "_S1_ETH_MAC_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 431,
+      "nickname": "_S1_ETH_MAC_Address5"
+    },
+    {
+      "memory": "SD",
+      "number": 432,
+      "nickname": "_S1_ETH_MAC_Address6"
+    },
+    {
+      "memory": "SD",
+      "number": 433,
+      "nickname": "_S1_USB_IP_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 434,
+      "nickname": "_S1_USB_IP_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 435,
+      "nickname": "_S1_USB_IP_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 436,
+      "nickname": "_S1_USB_IP_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 437,
+      "nickname": "_S1_USB_Subnet_Mask1"
+    },
+    {
+      "memory": "SD",
+      "number": 438,
+      "nickname": "_S1_USB_Subnet_Mask2"
+    },
+    {
+      "memory": "SD",
+      "number": 439,
+      "nickname": "_S1_USB_Subnet_Mask3"
+    },
+    {
+      "memory": "SD",
+      "number": 440,
+      "nickname": "_S1_USB_Subnet_Mask4"
+    },
+    {
+      "memory": "SD",
+      "number": 441,
+      "nickname": "_S1_USB_Default_Gateway1"
+    },
+    {
+      "memory": "SD",
+      "number": 442,
+      "nickname": "_S1_USB_Default_Gateway2"
+    },
+    {
+      "memory": "SD",
+      "number": 443,
+      "nickname": "_S1_USB_Default_Gateway3"
+    },
+    {
+      "memory": "SD",
+      "number": 444,
+      "nickname": "_S1_USB_Default_Gateway4"
+    },
+    {
+      "memory": "SD",
+      "number": 445,
+      "nickname": "_S1_USB_MAC_Address1"
+    },
+    {
+      "memory": "SD",
+      "number": 446,
+      "nickname": "_S1_USB_MAC_Address2"
+    },
+    {
+      "memory": "SD",
+      "number": 447,
+      "nickname": "_S1_USB_MAC_Address3"
+    },
+    {
+      "memory": "SD",
+      "number": 448,
+      "nickname": "_S1_USB_MAC_Address4"
+    },
+    {
+      "memory": "SD",
+      "number": 449,
+      "nickname": "_S1_USB_MAC_Address5"
+    },
+    {
+      "memory": "SD",
+      "number": 450,
+      "nickname": "_S1_USB_MAC_Address6"
+    },
+    {
+      "memory": "SD",
+      "number": 451,
+      "nickname": "_S1_Application_USAGE"
+    },
+    {
+      "memory": "SD",
+      "number": 452,
+      "nickname": "_S1_Session_Cnt"
+    },
+    {
+      "memory": "SD",
+      "number": 453,
+      "nickname": "_S1_DataUpdateCycleTime"
+    }
+  ],
+  "access_overrides": {
+    "SC50": "R",
+    "SC51": "R"
+  }
+}

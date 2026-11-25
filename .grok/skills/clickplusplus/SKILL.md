@@ -2,8 +2,9 @@
 name: clickplusplus
 description: >
   Encode, decode, and download AutomationDirect CLICK C2 ladder over USB
-  without the CLICK GUI. Use when the user says clickPlusPlus, /clickplusplus,
-  write ladder to the CLICK CPU, type-1 mnemonic, or the clickplusplus command.
+  without the CLICK GUI, and name addresses in a clickplusplus project.
+  Use when the user says clickPlusPlus, /clickplusplus, write ladder to the
+  CLICK CPU, nickname, address catalog, type-1 mnemonic, or the clickplusplus command.
 ---
 
 # clickPlusPlus
@@ -32,7 +33,21 @@ EOP bare
 
 `clickplusplus instructions --json` lists every mnemonic and its operand. An illegal address raises an error that names the legal range. Do not invent compare, math, drum, block-coil, or other timer time-base instructions. `TMR` is the stored `0x0051` form.
 
-Check before any USB use:
+## Project and addresses
+
+A project directory is the agent’s document. It is not a `.ckp`. CLICK will not open it.
+
+```bash
+clickplusplus project init DIR
+clickplusplus project address DIR C321 --nickname RunPermit --json
+clickplusplus project check DIR --json
+clickplusplus address _PLC_Mode --json
+clickplusplus coverage --json
+```
+
+`project check` rewrites nicknames to addresses and encodes. `coverage` is the list of what is proven, only catalogued, closed, or refused. Do not invent a data-read, module setup, or Software Setup write while `coverage` says that area is closed. Do not open or write a `.ckp`.
+
+Check a bare ladder before any USB use:
 
 ```bash
 clickplusplus check PROGRAM.ladder --json

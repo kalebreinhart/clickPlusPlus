@@ -1,0 +1,88 @@
+"""What an agent can do with clickPlusPlus, and what is still closed.
+
+Status values are ``proven``, ``partial``, ``catalog``, ``closed``, or
+``refused``. Closed items are not implemented because the file key or the
+wire address is not known. Refused items stay out of this tool on purpose.
+"""
+
+from __future__ import annotations
+
+
+def coverage() -> list[dict[str, str]]:
+    return [
+        {
+            "id": "ladder",
+            "status": "partial",
+            "detail": (
+                "Encodes the bit contacts and coils, ORB, ANDB, COPY, BCPY, "
+                "the stored TMR, UCNT, and UCNT.D forms, LDFP, END, and EOP. "
+                "Compare, Call, For/Next, Math, Drum, Shift Register, Search, "
+                "Receive, Send, Home, Velocity, Position, and Email have no proven word layout."
+            ),
+        },
+        {
+            "id": "addresses",
+            "status": "catalog",
+            "detail": (
+                "Names every PLCType0 span and system nickname. Ladder words "
+                "are proven for C, T, CT, the captured X formula, and Y300-Y332 "
+                "plus Y401-Y499. SC, SD, DS, DD, DF, DH, TD, CTD, TXT, XD, and YD "
+                "are named and are not encoded."
+            ),
+        },
+        {
+            "id": "project",
+            "status": "proven",
+            "detail": (
+                "A project directory holds the ladder and address rows "
+                "(nickname, comment, initial value, retentive). Nicknames resolve "
+                "before encode. This is not a CLICK .ckp and CLICK will not open it."
+            ),
+        },
+        {
+            "id": "usb-program",
+            "status": "proven",
+            "detail": (
+                "Type-1 read and write over USB in transfer mode. The bench "
+                "922-byte image was written and the readback matched."
+            ),
+        },
+        {
+            "id": "runtime-data",
+            "status": "closed",
+            "detail": (
+                "V-memory read frames were observed, and their class numbers were "
+                "not tied to X, Y, C, or DS. There is no data read or write command "
+                "until a named address is read back as that value."
+            ),
+        },
+        {
+            "id": "system-config",
+            "status": "closed",
+            "detail": (
+                "COM ports, Ethernet, passwords, retentive setup, and the other "
+                "Software Setup pages live in Project.ini keys whose meaning is "
+                "not known. They are not written."
+            ),
+        },
+        {
+            "id": "io-modules",
+            "status": "closed",
+            "detail": "Slot records and the CPU project container are not rebuilt.",
+        },
+        {
+            "id": "pid-motion-comm-instructions",
+            "status": "closed",
+            "detail": "PID, high-speed count, motion, and send/receive boxes have no captured mnemonic shape.",
+        },
+        {
+            "id": "ckp",
+            "status": "refused",
+            "detail": "CLICK .ckp files are not opened or written. Use a clickplusplus project directory.",
+        },
+        {
+            "id": "firmware",
+            "status": "refused",
+            "detail": "No firmware, factory-default, or clear-memory command.",
+        },
+    ]
