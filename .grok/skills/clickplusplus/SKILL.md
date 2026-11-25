@@ -1,0 +1,64 @@
+---
+name: clickplusplus
+description: >
+  Encode, decode, and download AutomationDirect CLICK C2 ladder over USB
+  without the CLICK GUI. Use when the user says clickPlusPlus, /clickplusplus,
+  write ladder to the CLICK CPU, type-1 mnemonic, or the clickplusplus command.
+---
+
+# clickPlusPlus
+
+Author CLICK C2 ladder with the `clickplusplus` command. The package lives at `/home/kaleb/clickPlusPlus`. If the command is missing, run `pip install -e /home/kaleb/clickPlusPlus` or `PYTHONPATH=/home/kaleb/clickPlusPlus/src python3 -m clickplusplus`.
+
+Pass `--json`. Exit 0 is success. A write is finished only when the JSON says `"match": true`.
+
+## Write a ladder
+
+One instruction per line. A blank line separates rungs. `COPY` and `BCPY` are the only instruction on their rung.
+
+```
+LD.X X105
+SET C320
+
+COPY Y313 C313
+
+TMR T1 250
+UCNT CT1 400
+UCNT.D CT2 32000
+LDFP
+END
+EOP bare
+```
+
+`clickplusplus instructions --json` lists every mnemonic and its operand. An illegal address raises an error that names the legal range. Do not invent compare, math, drum, block-coil, or other timer time-base instructions. `TMR` is the stored `0x0051` form.
+
+Check before any USB use:
+
+```bash
+clickplusplus check PROGRAM.ladder --json
+```
+
+`examples/bench.ladder` is the bench CPU program that already round-tripped. `examples/end.ladder` is only `LDFP` / `END` / `EOP`.
+
+## Talk to the CPU
+
+Default port is `/dev/ttyACM0`. Pass `--port` for another device. One process may open it. This skill does not open the CLICK GUI.
+
+```bash
+clickplusplus identity --json
+clickplusplus read --out cpu.bin --json
+clickplusplus write PROGRAM.ladder --commit --json
+```
+
+- `write` and `transfer` refuse without `--commit`. Pass `--commit` only after the user asked for that USB operation.
+- `write` requires transfer mode (identity byte 5 is `0x7D`). If it is not, stop and say so. `clickplusplus transfer --commit --json` enters transfer mode and resets USB. It sends nothing when byte 5 is already `0x7D`.
+- Do not factory-default, clear memory, or flash firmware. This tool has no command for those.
+- Leave `Machine1.ckp` and other CLICK project files alone.
+
+## Python
+
+```python
+from clickplusplus import load_ladder, type1_image
+
+image = type1_image(load_ladder("PROGRAM.ladder"))
+```

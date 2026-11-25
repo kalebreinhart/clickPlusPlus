@@ -1,0 +1,66 @@
+# clickPlusPlus
+
+Author AutomationDirect CLICK C2 ladder and download it over USB. The command is `clickplusplus`. It encodes the mnemonic image this CPU stores and writes that type-1 file. It does not open the CLICK GUI, decrypt a `.ckp`, or edit `Machine1.ckp`.
+
+```bash
+pip install -e .
+clickplusplus check examples/end.ladder --json
+```
+
+`python3 -m clickplusplus` is the same command. Pass `--json` before or after the subcommand. Exit 0 is success, exit 1 is an error, and exit 2 is a CPU write refused because `--commit` was missing.
+
+## Ladder
+
+One instruction per line. A blank line separates rungs. `COPY` and `BCPY` are the only instruction on their rung. `#` starts a comment.
+
+```
+LD.X X105
+SET C320
+
+COPY Y313 C313
+
+TMR T1 250
+UCNT CT1 400
+UCNT.D CT2 32000
+ORB
+LDFP
+END
+EOP bare
+```
+
+`EOP` with no operand stores the opcode plus `FFFF`. `EOP bare` is the single word at the end of the bench CPU file. The CPU accepted both.
+
+`clickplusplus instructions` lists every mnemonic. From Python:
+
+```python
+from clickplusplus import load_ladder, type1_image
+
+image = type1_image(load_ladder("program.ladder"))
+```
+
+JSON input is `{"rungs": [[{"mnemonic": "LD", "operand": "C1"}]]}`.
+
+## Addresses
+
+`C1`–`C2000`, `T1`–`T500`, `CT1`–`CT250`, `X69`–`X1187`, `X1320`–`X2000`, `Y300`–`Y332`, and `Y401`–`Y499`. Other X and Y numbers alias a coil or do not match this CPU's address words, and the encoder rejects them.
+
+`TMR` is stored as opcode `0x0051` (the compiler table's TMR word is `0x0050`). `UCNT` is `0x0080`. `UCNT.D` is `0x0081`.
+
+Compare contacts, block coils, math, drum, and the other timer time bases are not encoded. This CPU's program does not use them.
+
+## USB
+
+Default port `/dev/ttyACM0`, 38400 8O1, station 1. One process may own the port.
+
+| Command | Effect |
+| --- | --- |
+| `identity --json` | Read identity. Byte 5 `0x7D` means transfer mode. |
+| `read --out cpu.bin --json` | Read the type-1 file. |
+| `write program.ladder --commit --json` | Download and require the readback to match. |
+| `transfer --commit --json` | Enter transfer mode. Sends nothing when byte 5 is already `0x7D`. |
+
+`transfer` resets the USB link when it does send. File read and write on this CPU answered in transfer mode. There is no firmware, factory-default, or clear-memory command.
+
+## What was checked
+
+`examples/bench.ladder` is the program read off the bench C2-CPU. `type1_image` of that ladder is the 922-byte file the CPU stored (sha256 `763ef4514a3d529704549ae802834d14f8c47556c94b0d97a0d93f54228e7c84`). On 2026-11-25 that image was written back and the readback matched. `examples/machine1.ladder` reproduces the Machine1 mnemonic compile, including the C321 to C322 edit. `unittest` covers the encoder, the frame bytes, and a scripted download. It does not open the serial port.
