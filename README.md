@@ -3,11 +3,10 @@
 Author AutomationDirect CLICK C2 ladder and download it over USB. The command is `clickplusplus`. It encodes the mnemonic image this CPU stores and writes that type-1 file. It does not open the CLICK GUI, decrypt a `.ckp`, or edit `Machine1.ckp`.
 
 ```bash
-pip install -e .
-clickplusplus check examples/end.ladder --json
+./bin/clickplusplus check examples/end.ladder --json
 ```
 
-`python3 -m clickplusplus` is the same command. Pass `--json` before or after the subcommand. Exit 0 is success, exit 1 is an error, and exit 2 is a CPU write refused because `--commit` was missing.
+There are no third-party packages. `./bin/clickplusplus` and `PYTHONPATH=src python3 -m clickplusplus` are the same command. A virtualenv can also `pip install -e .` and put `clickplusplus` on `PATH`. This machine's system Python is externally managed, so that install belongs in a venv. Pass `--json` before or after the subcommand. Exit 0 is success, exit 1 is an error, and exit 2 is a CPU write refused because `--commit` was missing.
 
 ## Ladder
 

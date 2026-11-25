@@ -8,7 +8,7 @@ description: >
 
 # clickPlusPlus
 
-Author CLICK C2 ladder with the `clickplusplus` command. The package lives at `/home/kaleb/clickPlusPlus`. If the command is missing, run `pip install -e /home/kaleb/clickPlusPlus` or `PYTHONPATH=/home/kaleb/clickPlusPlus/src python3 -m clickplusplus`.
+Author CLICK C2 ladder with the `clickplusplus` command. The package lives at `/home/kaleb/clickPlusPlus`. Run `/home/kaleb/clickPlusPlus/bin/clickplusplus`. The commands below use that program; call it by that path when `clickplusplus` is not on `PATH`. There are no third-party packages. Do not `pip install` into the system Python; it is externally managed.
 
 Pass `--json`. Exit 0 is success. A write is finished only when the JSON says `"match": true`.
 

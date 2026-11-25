@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run the package from this checkout. No install step and no third-party packages.
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m clickplusplus "$@"
