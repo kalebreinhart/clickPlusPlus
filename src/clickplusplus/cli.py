@@ -18,6 +18,7 @@ from .client import AlreadyInTransfer, Client, ProtocolError, wait_for_transfer
 from .coverage import coverage
 from .image import ImageError, decode_image, require_type1, type1_image
 from .ladder import LadderError, format_ladder, instruction_count, load_ladder
+from .menu import MenuError, families
 from .mnemonic import MnemonicError, encode_words, instruction_catalog
 from .modules import ModuleError, find_module, list_modules
 from .programs import bench_rungs, end_rungs, machine1_rungs
@@ -78,6 +79,10 @@ def main(argv: list[str] | None = None) -> int:
 
     inst_p = sub.add_parser("instructions", parents=[common], help="list mnemonics this encoder emits")
     inst_p.set_defaults(func=cmd_instructions)
+
+    family_p = sub.add_parser("families", parents=[common], help="list the CLICK editor instruction menu")
+    family_p.add_argument("--group", choices=("contact", "coil", "box"))
+    family_p.set_defaults(func=cmd_families)
 
     example_p = sub.add_parser("example", parents=[common], help="print a ladder that round-tripped")
     example_p.add_argument("name", choices=sorted(EXAMPLES))
@@ -181,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except (
         MnemonicError, ImageError, LadderError, ProtocolError, TransportError,
-        TimeoutError, ProjectError, CatalogError, ModuleError,
+        TimeoutError, ProjectError, CatalogError, ModuleError, MenuError,
     ) as exc:
         return fail(args, str(exc))
     except BrokenPipeError:
@@ -241,6 +246,16 @@ def cmd_instructions(args: argparse.Namespace) -> int:
     for row in rows:
         operand = row["operand"] or "(none)"
         print(f"{row['mnemonic']:<8} {row['opcode']}  {row['words']} words  {operand}")
+    return 0
+
+
+def cmd_families(args: argparse.Namespace) -> int:
+    rows = families(args.group)
+    if args.json:
+        return ok(args, "families", {"families": rows, "count": len(rows)})
+    for row in rows:
+        print(f"{row['group']:<8} {row['id']:>5}  {row['name']}")
+        print(f"         {row['description']}")
     return 0
 
 

@@ -16,8 +16,9 @@ def coverage() -> list[dict[str, str]]:
             "detail": (
                 "Encodes the bit contacts and coils, ORB, ANDB, COPY, BCPY, "
                 "the stored TMR, UCNT, and UCNT.D forms, LDFP, END, and EOP. "
-                "Compare, Call, For/Next, Math, Drum, Shift Register, Search, "
-                "Receive, Send, Home, Velocity, Position, and Email have no proven word layout."
+                "The editor menu (families) also names Compare, Call, For/Next, Math, "
+                "Drum, Shift Register, Search, Receive, Send, Home, Velocity, Position, "
+                "and Email. Those have no proven word layout."
             ),
         },
         {

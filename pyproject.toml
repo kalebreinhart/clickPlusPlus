@@ -17,4 +17,4 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-clickplusplus = ["plctype0.json", "modules.json"]
+clickplusplus = ["plctype0.json", "modules.json", "instruction_menu.json"]

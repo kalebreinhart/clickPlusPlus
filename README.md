@@ -29,7 +29,7 @@ EOP bare
 
 `EOP` with no operand stores the opcode plus `FFFF`. `EOP bare` is the single word at the end of the bench CPU file. The CPU accepted both.
 
-`clickplusplus instructions` lists every mnemonic. `clickplusplus addresses` lists the CLICK memory map, and `clickplusplus address SC11` explains one address or system nickname. `clickplusplus coverage` says what is encoded, what is only catalogued, and what is still closed.
+`clickplusplus instructions` lists every mnemonic this encoder emits. `clickplusplus families` lists the CLICK editor menu. Those menu names are not opcodes. `clickplusplus addresses` lists the CLICK memory map, and `clickplusplus address SC11` explains one address or system nickname. `clickplusplus coverage` says what is encoded, what is only catalogued, and what is still closed.
 
 A project is a directory, not a `.ckp`. It holds the ladder and address rows (nickname, comment, initial value, retentive). `import-addresses` copies `Use` 1 rows from a CLICK `Address.csv` and skips `Use` 0 system rows. A nickname in the ladder is rewritten to its address before encode.
 

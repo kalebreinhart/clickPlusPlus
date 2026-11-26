@@ -1,0 +1,150 @@
+{
+  "source": "CLICK Programming Software 3.92 SC_InstructionSet menu",
+  "note": "Editor menu names and help text. These are not mnemonic opcodes. ID 0 is the value stored for Next and End.",
+  "families": [
+    {
+      "group": "contact",
+      "name": "Contact(NO)",
+      "id": 10001,
+      "description": "On when the related bit is on"
+    },
+    {
+      "group": "contact",
+      "name": "Contact(NC)",
+      "id": 10002,
+      "description": "On when the related bit is off"
+    },
+    {
+      "group": "contact",
+      "name": "Edge Contact",
+      "id": 10003,
+      "description": "On when the related bit changes from off to on (rising edge) or on to off (falling edge)"
+    },
+    {
+      "group": "contact",
+      "name": "Compare",
+      "id": 10004,
+      "description": "Compare A with B"
+    },
+    {
+      "group": "coil",
+      "name": "Out",
+      "id": 10005,
+      "description": "An \"Out\" instruction turns on the associated bit memory when the status of the rung is true. The \"Out\" instruction turns off the associated bit memory when the status of the rung is false. An \"Out\" instruction turns on and off more than one memory at the same time. When a user selects \"Out\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Out\" dialog shall be invoked."
+    },
+    {
+      "group": "coil",
+      "name": "Set",
+      "id": 10006,
+      "description": "A \"Set\" instruction shall turn on the associated bit memory when the status of the rung is true. A \"Set\" instruction can turn on more than one bit memory at the same time. When a user selects \"Set\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Set\" dialog shall be invoked."
+    },
+    {
+      "group": "coil",
+      "name": "Reset",
+      "id": 10007,
+      "description": "A \"Reset \" instruction shall turn off the associated bit memory when the status of the rung is true. A Reset instruction shall turn off more than one bit memory at the same time. When a user selects \"Reset\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Reset\" dialog shall be invoked."
+    },
+    {
+      "group": "coil",
+      "name": "Call",
+      "id": 10019,
+      "description": "The \"Call\" instruction shall be used to call a sub-routing program that is a separate ladder program. When a user selects \"Call\" instruction from instruction list pane and places on the specific rung of ladder editor, the \"Call\" dialog shall be invoked."
+    },
+    {
+      "group": "coil",
+      "name": "For",
+      "id": 10021,
+      "description": "The \"For\" instruction shall indicate the starting point of a \"For - Next\" loop, and how many times this loop shall be executed."
+    },
+    {
+      "group": "coil",
+      "name": "Next",
+      "id": 0,
+      "description": "The \"Next\" instruction shall indicate the end of a \"For\" loop.  This instruction shall not have the any properties so it does not require the set up dialog. The \"Next\" instruction should be only one instruction in the rung. This instruction shall not connect with any contact. When user shall select this instruction from instruction list pane and drop on the specific rung of the ladder editor, the \"Next bitmap\" shall be displayed at the specified position."
+    },
+    {
+      "group": "coil",
+      "name": "End",
+      "id": 0,
+      "description": "The  \"End\" instruction marks the termination point of the normal program scan. When user shall select this instruction from the instruction list and drop it on the ladder editor at the specified position, then this symbol shall be placed in the ladder editor at the specified position."
+    },
+    {
+      "group": "box",
+      "name": "Timer",
+      "id": 10008,
+      "description": "A \"Timer\" instruction shall be used to measure the time duration of an event. If the enable input is on, the \"Timer\" keeps increasing the current value.  Once the current value reaches at the set point, the associated \"Timer\" bit is turned on and this is known as \"On Delay\" timer.  If the enable input is on, and the associated \"Timer\" bit is also turned on, once the enable input is turned off, the \"Timer\" starts increasing the current time. When the current time matches the set point, the \"Timer\" bit is turned off and this is known as \"Off Delay\" timer. When a user selects \"Timer\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Timer\" dialog shall be invoked."
+    },
+    {
+      "group": "box",
+      "name": "Counter",
+      "id": 10009,
+      "description": "A \"Counter\" instruction shall be used to counts up its current value when the status of the count up input changes from off to on. A \"Counter\" instruction counts down its current value when the status of the count up changes from on to off. Once the current value reaches at the set point, the associated counter bit is turned on. When a user selects \"Counter\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Counter\" dialog shall be invoked."
+    },
+    {
+      "group": "box",
+      "name": "Math",
+      "id": 10010,
+      "description": "The \"Math\" instruction shall take care of all math calculations simple as well as mixed data types. The \"Math\" instruction shall have maximum 8 nesting level, and if user has selected the floating point in any operation, then all the operation shall be based on floating point, and result shall be stored in the data format that the user has selected to store the result. When a user selects \"Math\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Math\" dialog shall be invoked."
+    },
+    {
+      "group": "box",
+      "name": "Drum",
+      "id": 10011,
+      "description": "The \"Drum\" instruction shall be used to simulate an electro-mechanical drums sequencer. It shall work on time base or event base."
+    },
+    {
+      "group": "box",
+      "name": "ShiftRegister",
+      "id": 10016,
+      "description": "The \"Shift Register\" instruction shifts a range of control bits according to the clock pulse. If the starting address is lower than ending address the shift register will shift from left to right else if ending address is lower than starting address then shift register will shift from right to left."
+    },
+    {
+      "group": "box",
+      "name": "Copy",
+      "id": 10017,
+      "description": "The \"Copy\" instruction shall be used to copy a data registers or a range of the data registers to another location. When a user selects \"Copy\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Copy\" dialog shall be invoked."
+    },
+    {
+      "group": "box",
+      "name": "Search",
+      "id": 10018,
+      "description": "The \"Search\" instruction shall be used to search a data in a range of data registers. When a user selects \"Search\" instruction from instruction list pane and drops on the specific rung of ladder editor, the \"Search\" dialog shall be invoked."
+    },
+    {
+      "group": "box",
+      "name": "RD",
+      "id": 10024,
+      "description": "The \"Receive data instruction shall configure the PLC to read data from a connected device. Serial RS 232/RS485 and ASCII communication are supported in this instruction."
+    },
+    {
+      "group": "box",
+      "name": "SD",
+      "id": 10025,
+      "description": "The \"Send data\" instruction shall configure the PLC to read data from a connected device. Serial RS 232/RS485 and ASCII communication are supported in this instruction."
+    },
+    {
+      "group": "box",
+      "name": "Home",
+      "id": 10036,
+      "description": "The \"Home\" instruction."
+    },
+    {
+      "group": "box",
+      "name": "Velocity",
+      "id": 10037,
+      "description": "The \"Velocity Move\" instruction."
+    },
+    {
+      "group": "box",
+      "name": "Position",
+      "id": 10038,
+      "description": "The \"Position Move\" instruction."
+    },
+    {
+      "group": "box",
+      "name": "Email",
+      "id": 10039,
+      "description": "The \"Email\" instruction."
+    }
+  ]
+}
