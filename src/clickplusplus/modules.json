@@ -1,0 +1,814 @@
+{
+  "source": "CLICK Programming Software 3.92 SC_ModuleInformation C2 sections",
+  "note": "Part names and labeled features only. This file does not describe slot-record bytes.",
+  "modules": [
+    {
+      "name": "C2-01CPU",
+      "kind": "cpu",
+      "module_type": "CPU",
+      "description": "CLICK PLUS PLC, 24 VDC required, Ethernet, serial and microB-USB ports.",
+      "option_slots": 0,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 110,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {
+        "calendar": true,
+        "battery": true,
+        "rs485": false,
+        "rs232": true,
+        "sd_card": false,
+        "bluetooth": false,
+        "wifi": false,
+        "high_speed_counter": false,
+        "pulse_output": false
+      },
+      "channels": []
+    },
+    {
+      "name": "C2-02CPU",
+      "kind": "cpu",
+      "module_type": "CPU",
+      "description": "CLICK PLUS PLC, 24 VDC required, WiFi LAN/Bluetooth and microB-USB ports.",
+      "option_slots": 0,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 105,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {
+        "calendar": true,
+        "battery": true,
+        "rs485": false,
+        "rs232": false,
+        "sd_card": false,
+        "bluetooth": true,
+        "wifi": true,
+        "high_speed_counter": false,
+        "pulse_output": false
+      },
+      "channels": []
+    },
+    {
+      "name": "C2-03CPU",
+      "kind": "cpu",
+      "module_type": "CPU",
+      "description": "CLICK PLUS PLC, 24 VDC required, WiFi LAN/Bluetooth, Ethernet, serial and microB-USB ports, microSD card slot.",
+      "option_slots": 0,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 130,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {
+        "calendar": true,
+        "battery": true,
+        "rs485": true,
+        "rs232": true,
+        "sd_card": true,
+        "bluetooth": true,
+        "wifi": true,
+        "high_speed_counter": false,
+        "pulse_output": false
+      },
+      "channels": []
+    },
+    {
+      "name": "C2-01CPU-2",
+      "kind": "cpu",
+      "module_type": "CPU",
+      "description": "CLICK PLUS PLC, 24 VDC required, (2) option slots, Ethernet, serial and microB-USB ports.",
+      "option_slots": 2,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 120,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {
+        "calendar": true,
+        "battery": true,
+        "rs485": false,
+        "rs232": true,
+        "sd_card": false,
+        "bluetooth": false,
+        "wifi": false,
+        "high_speed_counter": false,
+        "pulse_output": false
+      },
+      "channels": []
+    },
+    {
+      "name": "C2-02CPU-2",
+      "kind": "cpu",
+      "module_type": "CPU",
+      "description": "CLICK PLUS PLC, 24 VDC required, (2) option slots, WiFi LAN/Bluetooth and microB-USB ports.",
+      "option_slots": 2,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 115,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {
+        "calendar": true,
+        "battery": true,
+        "rs485": false,
+        "rs232": false,
+        "sd_card": false,
+        "bluetooth": true,
+        "wifi": true,
+        "high_speed_counter": false,
+        "pulse_output": false
+      },
+      "channels": []
+    },
+    {
+      "name": "C2-03CPU-2",
+      "kind": "cpu",
+      "module_type": "CPU",
+      "description": "CLICK PLUS PLC, 24 VDC required, (2) option slots, WiFi LAN/Bluetooth, Ethernet, serial and microB-USB ports, microSD card slot.",
+      "option_slots": 2,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 140,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {
+        "calendar": true,
+        "battery": true,
+        "rs485": true,
+        "rs232": true,
+        "sd_card": true,
+        "bluetooth": true,
+        "wifi": true,
+        "high_speed_counter": false,
+        "pulse_output": false
+      },
+      "channels": []
+    },
+    {
+      "name": "C2-14D1",
+      "kind": "option",
+      "module_type": "Digital Input/Output",
+      "description": "CLICK PLUS discrete combo module, Input: 8-point, 24 VDC, sinking/sourcing, Output: 6-point, 5-27 VDC, sinking, 0.1A/point. Removable terminal block included.",
+      "option_slots": 0,
+      "input_points": 8,
+      "output_points": 6,
+      "current_ma": 50,
+      "input_voltage": "24VDC",
+      "input_type": "DC(Sink/Source)",
+      "output_voltage": "12-24VDC",
+      "output_type": "DC(Sink)",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-14D2",
+      "kind": "option",
+      "module_type": "Digital Input/Output",
+      "description": "CLICK PLUS discrete combo module, Input: 8-point, 24 VDC, sinking/sourcing, Output: 6-point, 24 VDC, sourcing, 0.1A/point. Removable terminal block included.",
+      "option_slots": 0,
+      "input_points": 8,
+      "output_points": 6,
+      "current_ma": 50,
+      "input_voltage": "24VDC",
+      "input_type": "DC(Sink/Source)",
+      "output_voltage": "12-24VDC",
+      "output_type": "DC(Source)",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-14DR",
+      "kind": "option",
+      "module_type": "Digital Input/Output",
+      "description": "CLICK PLUS discrete combo module, Input: 8-point, 24 VDC, sinking/sourcing, Output: 6-point, 6-240 VAC/6-27 VDC, relay, (6) Form A (SPST) relays, 1A/point. Removable terminal block included.",
+      "option_slots": 0,
+      "input_points": 8,
+      "output_points": 6,
+      "current_ma": 75,
+      "input_voltage": "24VDC",
+      "input_type": "DC(Sink/Source)",
+      "output_voltage": "12-24VDC",
+      "output_type": "Relay",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-14AR",
+      "kind": "option",
+      "module_type": "Digital Input/Output",
+      "description": "CLICK PLUS discrete combo module, Input: 8-point, 100-120 VAC, Output: 6-point, 6-240 VAC/6-27 VDC, relay, (6) Form A (SPST) relays, 1A/point. Removable terminal block included.",
+      "option_slots": 0,
+      "input_points": 8,
+      "output_points": 6,
+      "current_ma": 75,
+      "input_voltage": "24VDC",
+      "input_type": "AC",
+      "output_voltage": "12-24VDC",
+      "output_type": "Relay",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-14TTL",
+      "kind": "option",
+      "module_type": "Digital Input/Output",
+      "description": "CLICK PLUS TTL combo 100KHz module, Input: 8-point, 5 VDC, sinking/sourcing, Output: 6-point, 5 VDC, sourcing, 0.1A/point. Removable terminal block included.",
+      "option_slots": 0,
+      "input_points": 8,
+      "output_points": 6,
+      "current_ma": 220,
+      "input_voltage": "5VDC",
+      "input_type": "DC(Sink/Source)",
+      "output_voltage": "5VDC",
+      "output_type": "DC(Source)",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-08D1-4VC",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 2-channel, current/voltage, Analog Output: 2-channel, current/voltage, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, sinking.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 80,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08D2-4VC",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 2-channel, current/voltage, Analog Output: 2-channel, current/voltage, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, sourcing.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 80,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08DR-4VC",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 2-channel, current/voltage, Analog Output: 2-channel, current/voltage, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, relay, (4) Form A (SPST) relays.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 100,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08AR-4VC",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 2-channel, current/voltage, Analog Output: 2-channel, current/voltage, Discrete Input: 4-point, Discrete Output: 4-point, relay, (4) Form A (SPST) relays.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 100,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-5V) / Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08D1-6C",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, current, Analog Output: 2-channel, current, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, sinking.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 80,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08D2-6C",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, current, Analog Output: 2-channel, current, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, sourcing.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 80,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08DR-6C",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, current, Analog Output: 2-channel, current, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, relay, (4) Form A (SPST) relays.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 100,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08AR-6C",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, current, Analog Output: 2-channel, current, Discrete Input: 4-point, Discrete Output: 4-point, relay, (4) Form A (SPST) relays.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 100,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Current (0-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Current (4-20mA)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Current (4-20mA)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08D1-6V",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, voltage, Analog Output: 2-channel, voltage, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, sinking.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 80,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08D2-6V",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, voltage, Analog Output: 2-channel, voltage, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, sourcing.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 80,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08DR-6V",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, voltage, Analog Output: 2-channel, voltage, Discrete Input: 4-point, sinking/sourcing, Discrete Output: 4-point, relay, (4) Form A (SPST) relays.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 100,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        }
+      ]
+    },
+    {
+      "name": "C2-08AR-6V",
+      "kind": "option",
+      "module_type": "Analog Input/Output (AD and DA)",
+      "description": "CLICK PLUS discrete/analog combo module, Analog Input: 4-channel, voltage, Analog Output: 2-channel, voltage, Discrete Input: 4-point, Discrete Output: 4-point, relay, (4) Form A (SPST) relays.",
+      "option_slots": 0,
+      "input_points": 4,
+      "output_points": 4,
+      "current_ma": 100,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": [
+        {
+          "side": "AD",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 3,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "AD",
+          "channel": 4,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 1,
+          "range": "Voltage (0-10V)"
+        },
+        {
+          "side": "DA",
+          "channel": 2,
+          "range": "Voltage (0-10V)"
+        }
+      ]
+    },
+    {
+      "name": "C2-DCM",
+      "kind": "option",
+      "module_type": "",
+      "description": "CLICK PLUS communication module, Modbus RTU and ASCII, 2 ports, (2) RS-232/RS-485 (6-pin terminal) port(s)",
+      "option_slots": 0,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 60,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-NRED",
+      "kind": "option",
+      "module_type": "",
+      "description": "CLICK PLUS Node-RED Module, Ethernet, microB-USB ports, microSD card slot.",
+      "option_slots": 0,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 125,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": []
+    },
+    {
+      "name": "C2-OPCUA",
+      "kind": "option",
+      "module_type": "",
+      "description": "CLICK PLUS OPC UA Module, Ethernet, microB-USB ports, microSD card slot.",
+      "option_slots": 0,
+      "input_points": 0,
+      "output_points": 0,
+      "current_ma": 125,
+      "input_voltage": "",
+      "input_type": "",
+      "output_voltage": "",
+      "output_type": "",
+      "features": {},
+      "channels": []
+    }
+  ]
+}

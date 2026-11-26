@@ -1,9 +1,11 @@
-"""A clickPlusPlus project: a ladder plus the address rows CLICK keeps in its picker.
+"""A clickPlusPlus project: a ladder, address rows, and a recorded CPU.
 
 The file is a directory with ``project.json`` and a ladder file. It is not a
 ``.ckp``. Nicknames in the ladder are rewritten to addresses before encode.
 System nicknames such as ``_PLC_Mode`` resolve to their ``SC`` or ``SD``
 address and then fail encode until that address has a proven mnemonic word.
+The CPU and option-slot rows are names from the module catalog. They are not
+written to the PLC.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from .catalog import describe, parse_address, system_for
 from .image import type1_image
 from .ladder import format_ladder, parse_ladder
 from .mnemonic import BOXES, FFFF, OP, Rungs
+from .modules import ModuleError, require_cpu, require_option
 from .programs import end_rungs
 
 FORMAT = "clickplusplus.project"
@@ -37,12 +40,17 @@ def init_project(directory: str | Path, cpu: str = "C2-01CPU") -> Path:
     root = Path(directory)
     if root.exists() and any(root.iterdir()):
         raise ProjectError(f"{root} is not an empty directory")
+    try:
+        chosen = require_cpu(cpu)
+    except ModuleError as exc:
+        raise ProjectError(str(exc)) from exc
     root.mkdir(parents=True, exist_ok=True)
     (root / "main.ladder").write_text(format_ladder(end_rungs(bare=True)), encoding="utf-8")
     document = {
         "format": FORMAT,
         "version": VERSION,
-        "cpu": cpu,
+        "cpu": chosen["name"],
+        "slots": [],
         "ladder": "main.ladder",
         "addresses": [],
     }
@@ -61,7 +69,58 @@ def load_project(directory: str | Path) -> dict:
         raise ProjectError("project.json is not a clickplusplus project version 1")
     if not isinstance(document.get("addresses"), list):
         raise ProjectError("project addresses must be a list")
+    document.setdefault("slots", [])
+    _validate_hardware(document)
     return document
+
+
+def set_cpu(directory: str | Path, name: str) -> dict:
+    """Record which C2 CPU this project targets. This does not write the CPU."""
+    root = Path(directory)
+    document = load_project(root)
+    try:
+        cpu = require_cpu(name)
+    except ModuleError as exc:
+        raise ProjectError(str(exc)) from exc
+    for row in document["slots"]:
+        if row["slot"] > cpu["option_slots"]:
+            raise ProjectError(
+                f"clear slot {row['slot']} before selecting {cpu['name']}, "
+                f"which has {cpu['option_slots']} option slots"
+            )
+    document["cpu"] = cpu["name"]
+    _write(root, document)
+    return cpu
+
+
+def set_slot(directory: str | Path, slot: int, name: str) -> dict:
+    """Record an option module in a CPU slot. This does not write the CPU."""
+    root = Path(directory)
+    document = load_project(root)
+    cpu = require_cpu(document["cpu"])
+    if slot < 1 or slot > cpu["option_slots"]:
+        raise ProjectError(f"{cpu['name']} has {cpu['option_slots']} option slots")
+    try:
+        module = require_option(name)
+    except ModuleError as exc:
+        raise ProjectError(str(exc)) from exc
+    slots = [row for row in document["slots"] if row["slot"] != slot]
+    record = {"slot": slot, "module": module["name"]}
+    slots.append(record)
+    slots.sort(key=lambda row: row["slot"])
+    document["slots"] = slots
+    _write(root, document)
+    return record
+
+
+def clear_slot(directory: str | Path, slot: int) -> None:
+    root = Path(directory)
+    document = load_project(root)
+    kept = [row for row in document["slots"] if row["slot"] != slot]
+    if len(kept) == len(document["slots"]):
+        raise ProjectError(f"slot {slot} is empty")
+    document["slots"] = kept
+    _write(root, document)
 
 
 def ladder_text(directory: str | Path) -> str:
@@ -215,6 +274,38 @@ def _ladder_path(root: Path, document: dict) -> Path:
     if not path.is_file():
         raise ProjectError(f"ladder file {name} is missing")
     return path
+
+
+def _validate_hardware(document: dict) -> None:
+    cpu_name = document.get("cpu")
+    if not isinstance(cpu_name, str) or not cpu_name:
+        raise ProjectError("project cpu is missing")
+    try:
+        cpu = require_cpu(cpu_name)
+    except ModuleError as exc:
+        raise ProjectError(str(exc)) from exc
+    slots = document["slots"]
+    if not isinstance(slots, list):
+        raise ProjectError("project slots must be a list")
+    seen: set[int] = set()
+    for row in slots:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("slot"), int)
+            or isinstance(row.get("slot"), bool)
+            or not isinstance(row.get("module"), str)
+        ):
+            raise ProjectError("a slot row is {slot, module}")
+        number = row["slot"]
+        if number in seen:
+            raise ProjectError(f"slot {number} is repeated")
+        seen.add(number)
+        if number < 1 or number > cpu["option_slots"]:
+            raise ProjectError(f"{cpu['name']} has {cpu['option_slots']} option slots")
+        try:
+            require_option(row["module"])
+        except ModuleError as exc:
+            raise ProjectError(str(exc)) from exc
 
 
 def _same(row: dict, memory: str, number: int) -> bool:

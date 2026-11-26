@@ -39,7 +39,17 @@ clickplusplus project address pump C321 --nickname RunPermit
 clickplusplus project check pump --json
 ```
 
-`SC`, `SD`, and the data registers (`DS`, `DD`, `DF`, `DH`, `TD`, `CTD`, `TXT`) are named. They are not written into ladder words yet. Runtime data reads, module setup, and Software Setup are not wired: the V-memory class numbers and the `Project.ini` keys are not tied to those names. Firmware and `.ckp` files stay out of this tool.
+`SC`, `SD`, and the data registers (`DS`, `DD`, `DF`, `DH`, `TD`, `CTD`, `TXT`) are named. They are not written into ladder words yet. Runtime data reads and Software Setup are not wired: the V-memory class numbers and the `Project.ini` keys are not tied to those names. Firmware and `.ckp` files stay out of this tool.
+
+`clickplusplus modules` lists the six C2 CPUs and the C2 option modules from the CLICK 3.92 module table. A project can record that hardware. The record stays in the project directory.
+
+```bash
+clickplusplus project init pump --cpu C2-01CPU-2
+clickplusplus project slot pump 1 C2-14D1
+clickplusplus module C2-14D1 --json
+```
+
+`C2-01CPU` has no option slots. The `-2` CPUs have two, which is the count written in those CPU descriptions. Recording a slot does not download a slot configuration.
 
 From Python:
 

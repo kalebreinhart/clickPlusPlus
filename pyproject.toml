@@ -1,6 +1,6 @@
 [project]
 name = "clickplusplus"
-version = "0.2.0"
+version = "0.3.0"
 description = "Author AutomationDirect CLICK C2 ladder and download it over USB."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,4 +17,4 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-clickplusplus = ["plctype0.json"]
+clickplusplus = ["plctype0.json", "modules.json"]

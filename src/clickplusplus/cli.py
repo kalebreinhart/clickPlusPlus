@@ -19,8 +19,20 @@ from .coverage import coverage
 from .image import ImageError, decode_image, require_type1, type1_image
 from .ladder import LadderError, format_ladder, instruction_count, load_ladder
 from .mnemonic import MnemonicError, encode_words, instruction_catalog
+from .modules import ModuleError, find_module, list_modules
 from .programs import bench_rungs, end_rungs, machine1_rungs
-from .project import ProjectError, init_project, load_project, project_image, remove_address, resolved_rungs, set_address
+from .project import (
+    ProjectError,
+    clear_slot,
+    init_project,
+    load_project,
+    project_image,
+    remove_address,
+    resolved_rungs,
+    set_address,
+    set_cpu,
+    set_slot,
+)
 from .transport import SerialTransport, TransportError
 
 REFUSED = 2
@@ -106,11 +118,30 @@ def main(argv: list[str] | None = None) -> int:
     cover_p = sub.add_parser("coverage", parents=[common], help="what this tool can and cannot do")
     cover_p.set_defaults(func=cmd_coverage)
 
+    modules_p = sub.add_parser("modules", parents=[common], help="list C2 CPUs and option modules")
+    modules_p.add_argument("--kind", choices=("cpu", "option"))
+    modules_p.set_defaults(func=cmd_modules)
+
+    module_p = sub.add_parser("module", parents=[common], help="explain one C2 module")
+    module_p.add_argument("name")
+    module_p.set_defaults(func=cmd_module)
+
     project_p = sub.add_parser("project", parents=[common], help="ladder plus address nicknames")
     project_sub = project_p.add_subparsers(dest="project_cmd", required=True)
     init_p = project_sub.add_parser("init", parents=[common], help="create an empty project")
     init_p.add_argument("directory")
+    init_p.add_argument("--cpu", default="C2-01CPU", help="C2 CPU part number")
     init_p.set_defaults(func=cmd_project_init)
+    cpu_p = project_sub.add_parser("cpu", parents=[common], help="record the C2 CPU; does not download it")
+    cpu_p.add_argument("directory")
+    cpu_p.add_argument("name")
+    cpu_p.set_defaults(func=cmd_project_cpu)
+    slot_p = project_sub.add_parser("slot", parents=[common], help="record an option module; does not download it")
+    slot_p.add_argument("directory")
+    slot_p.add_argument("slot", type=int)
+    slot_p.add_argument("name", nargs="?")
+    slot_p.add_argument("--clear", action="store_true")
+    slot_p.set_defaults(func=cmd_project_slot)
     show_p = project_sub.add_parser("show", parents=[common], help="show project address rows")
     show_p.add_argument("directory")
     show_p.set_defaults(func=cmd_project_show)
@@ -142,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except (
         MnemonicError, ImageError, LadderError, ProtocolError, TransportError,
-        TimeoutError, ProjectError, CatalogError,
+        TimeoutError, ProjectError, CatalogError, ModuleError,
     ) as exc:
         return fail(args, str(exc))
     except BrokenPipeError:
@@ -251,16 +282,53 @@ def cmd_coverage(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_modules(args: argparse.Namespace) -> int:
+    rows = list_modules(args.kind)
+    if args.json:
+        return ok(args, "modules", {"modules": rows, "count": len(rows)})
+    for row in rows:
+        print(f"{row['kind']:<6} {row['name']:<14} {row['current_ma']} mA  {row['description']}")
+    return 0
+
+
+def cmd_module(args: argparse.Namespace) -> int:
+    record = find_module(args.name)
+    if args.json:
+        return ok(args, "module", record)
+    print(f"{record['name']} {record['kind']} slots={record['option_slots']} {record['current_ma']} mA")
+    print(record["description"])
+    return 0
+
+
 def cmd_project_init(args: argparse.Namespace) -> int:
-    root = init_project(args.directory)
-    return ok(args, "project-init", {"path": str(root)}, f"created {root}")
+    root = init_project(args.directory, cpu=args.cpu)
+    document = load_project(root)
+    return ok(args, "project-init", {"path": str(root), "cpu": document["cpu"]}, f"created {root}")
+
+
+def cmd_project_cpu(args: argparse.Namespace) -> int:
+    cpu = set_cpu(args.directory, args.name)
+    return ok(args, "project-cpu", {"cpu": cpu["name"], "option_slots": cpu["option_slots"]}, cpu["name"])
+
+
+def cmd_project_slot(args: argparse.Namespace) -> int:
+    if args.clear:
+        clear_slot(args.directory, args.slot)
+        return ok(args, "project-slot", {"slot": args.slot, "cleared": True}, f"cleared slot {args.slot}")
+    if not args.name:
+        return fail(args, "slot needs a module name, or --clear")
+    record = set_slot(args.directory, args.slot, args.name)
+    return ok(args, "project-slot", record, f"slot {record['slot']} {record['module']}")
 
 
 def cmd_project_show(args: argparse.Namespace) -> int:
     document = load_project(args.directory)
     if args.json:
         return ok(args, "project-show", {"project": document})
-    print(f"{document['cpu']} {document['ladder']} {len(document['addresses'])} addresses")
+    slots = document.get("slots") or []
+    fitted = ", ".join(f"{row['slot']}={row['module']}" for row in slots) or "none"
+    print(f"{document['cpu']} option modules {fitted}")
+    print(f"{document['ladder']} {len(document['addresses'])} addresses")
     for row in document["addresses"]:
         nickname = row["nickname"] or "-"
         print(f"{row['memory']}{row['number']:<6} {nickname} {row['comment']}")

@@ -66,9 +66,22 @@ def coverage() -> list[dict[str, str]]:
             ),
         },
         {
+            "id": "modules",
+            "status": "catalog",
+            "detail": (
+                "Lists the six C2 CPUs and the C2 option modules, including "
+                "option-slot count, point counts, current, port flags, and analog "
+                "channel text. A project can record the CPU and its option modules. "
+                "Those records are not written to the CPU."
+            ),
+        },
+        {
             "id": "io-modules",
             "status": "closed",
-            "detail": "Slot records and the CPU project container are not rebuilt.",
+            "detail": (
+                "Slot-record bytes and the CPU project container are not rebuilt. "
+                "The module catalog does not download a slot configuration."
+            ),
         },
         {
             "id": "pid-motion-comm-instructions",

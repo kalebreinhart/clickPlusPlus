@@ -2,9 +2,9 @@
 name: clickplusplus
 description: >
   Encode, decode, and download AutomationDirect CLICK C2 ladder over USB
-  without the CLICK GUI, and name addresses in a clickplusplus project.
+  without the CLICK GUI, and name addresses and C2 modules in a clickplusplus project.
   Use when the user says clickPlusPlus, /clickplusplus, write ladder to the
-  CLICK CPU, nickname, address catalog, type-1 mnemonic, or the clickplusplus command.
+  CLICK CPU, nickname, address catalog, module catalog, type-1 mnemonic, or the clickplusplus command.
 ---
 
 # clickPlusPlus
@@ -42,10 +42,15 @@ clickplusplus project init DIR
 clickplusplus project address DIR C321 --nickname RunPermit --json
 clickplusplus project check DIR --json
 clickplusplus address _PLC_Mode --json
+clickplusplus modules --kind cpu --json
+clickplusplus project cpu DIR C2-01CPU-2
+clickplusplus project slot DIR 1 C2-14D1 --json
 clickplusplus coverage --json
 ```
 
-`project check` rewrites nicknames to addresses and encodes. `coverage` is the list of what is proven, only catalogued, closed, or refused. Do not invent a data-read, module setup, or Software Setup write while `coverage` says that area is closed. Do not open or write a `.ckp`.
+`project check` rewrites nicknames to addresses and encodes. `coverage` is the list of what is proven, only catalogued, closed, or refused. Do not invent a data-read or Software Setup write while `coverage` says that area is closed. Do not open or write a `.ckp`.
+
+`modules` lists C2 CPUs and option modules. `project cpu` and `project slot` record that choice in the project directory. A slot record is not a download. `C2-01CPU` has no option slots. A `-2` CPU has two.
 
 Check a bare ladder before any USB use:
 
