@@ -14,7 +14,7 @@ def coverage() -> list[dict[str, str]]:
             "id": "ladder",
             "status": "partial",
             "detail": (
-                "Encodes the bit contacts and coils, ORB, ANDB, COPY, BCPY, "
+                "Encodes the bit contacts and coils, ORB, ANDB, COPY, BCPY, SR, "
                 "the stored TMR, UCNT, and UCNT.D forms, LDFP, END, and EOP. "
                 "The editor menu (families) also names Compare, Call, For/Next, Math, "
                 "Drum, Shift Register, Search, Receive, Send, Home, Velocity, Position, "

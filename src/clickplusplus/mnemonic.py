@@ -73,7 +73,7 @@ BIT = {
     "RST", "RST.Y", "RSTP", "RSTP.Y",
 }
 FFFF = {"LDFP", "END", "EOP", "ORB", "ANDB"}
-BOXES = {"TMR", "UCNT", "UCNT.D", "COPY", "BCPY"}
+BOXES = {"TMR", "UCNT", "UCNT.D", "COPY", "BCPY", "SR"}
 NAMES = {value: name for name, value in OP.items()}
 
 Rungs = list[list[tuple[str, str]]]
@@ -289,6 +289,12 @@ def encode_words(rungs: Rungs) -> list[int]:
                 bit, preset = _preset(operand, 32)
                 out.extend([0x0081, _operand(bit), preset & 0xFFFF, preset >> 16])
                 continue
+            if mnemonic == "SR":
+                parts = operand.split()
+                if len(parts) != 2:
+                    raise MnemonicError("SR operand is 'start end'")
+                out.extend([0x00B0, _operand(parts[0]), 0xFFFF, _operand(parts[1])])
+                continue
             if mnemonic not in OP:
                 raise MnemonicError(f"unknown mnemonic {mnemonic}")
             if mnemonic == "EOP" and operand == "bare":
@@ -374,6 +380,11 @@ def decode_words(words: list[int]) -> Rungs:
             rungs.append([("UCNT", f"{address_text(block[1])} {block[3]}")])
             index += 4
             continue
+        if opcode == 0x00B0 and index + 4 <= len(words) and words[index + 2] == 0xFFFF:
+            block = _take(words, index, 4)
+            rungs.append([("SR", f"{address_text(block[1])} {address_text(block[3])}")])
+            index += 4
+            continue
         if opcode == 0x0081 and index + 4 <= len(words):
             block = _take(words, index, 4)
             preset = block[2] | (block[3] << 16)
@@ -422,6 +433,7 @@ def instruction_catalog() -> list[dict[str, str | int]]:
         {"mnemonic": "TMR", "operand": "T<n> <preset 0-65535>", "words": 4, "opcode": "0x0051"},
         {"mnemonic": "UCNT", "operand": "CT<n> <preset 0-65535>", "words": 4, "opcode": "0x0080"},
         {"mnemonic": "UCNT.D", "operand": "CT<n> <preset 0-4294967295>", "words": 4, "opcode": "0x0081"},
+        {"mnemonic": "SR", "operand": "start end", "words": 4, "opcode": "0x00B0"},
         {"mnemonic": "COPY", "operand": "src dst", "words": 10, "opcode": "0x00C0"},
         {"mnemonic": "BCPY", "operand": "src dst1 dst2", "words": 12, "opcode": "0x00C2"},
     ])

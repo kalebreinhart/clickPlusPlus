@@ -1,6 +1,6 @@
 [project]
 name = "clickplusplus"
-version = "0.5.0"
+version = "0.6.0"
 description = "Author AutomationDirect CLICK C2 ladder and download it over USB."
 readme = "README.md"
 requires-python = ">=3.11"

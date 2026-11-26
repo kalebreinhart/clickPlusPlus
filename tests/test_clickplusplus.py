@@ -18,6 +18,7 @@ from clickplusplus.mnemonic import (
     address_text,
     c_word,
     ct_word,
+    decode_words,
     encode_file,
     encode_words,
     t_word,
@@ -95,6 +96,17 @@ class MnemonicTests(unittest.TestCase):
         self.assertEqual(words, [
             0x0020, 0xD000, 0x0030, 0xD001, 0x0004, 0xC024, 0x0033, 0xC460, 0x0142, 0xFFFF,
         ])
+
+    def test_shift_register_words(self) -> None:
+        words = encode_words([[("SR", "C1 C10")]])
+        self.assertEqual(words, [0x00B0, c_word(1), 0xFFFF, c_word(10)])
+        self.assertEqual(decode_words(words), [[("SR", "C1 C10")]])
+        self.assertEqual(
+            decode_words(encode_words(parse_ladder("LD C1\nSR DS1 DS4\n"))),
+            [[("LD", "C1")], [("SR", "DS1 DS4")]],
+        )
+        with self.assertRaises(MnemonicError):
+            encode_words([[("SR", "C1")]])
 
     def test_address_edges(self) -> None:
         self.assertEqual(address_text(y_word(316)), "Y316")

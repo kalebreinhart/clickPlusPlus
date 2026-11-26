@@ -66,7 +66,7 @@ JSON input is `{"rungs": [[{"mnemonic": "LD", "operand": "C1"}]]}`.
 
 `C1`–`C2000`, `T1`–`T500`, `CT1`–`CT250`, `X69`–`X1187`, `X1320`–`X2000`, `Y300`–`Y332`, and `Y401`–`Y499`. `DS1`–`DS4500` is `n-1`. `SD1`–`SD1000` is `0x5000+n-1`. `SC1`–`SC1000` is `0xF000+n-1`. `TD1`–`TD500` is `0x6000+n-1`. `CTD1`–`CTD250` is `0x6800+2*(n-1)`. `TXT1`–`TXT1000` is `0x7000+n-1`. Other X and Y numbers alias a coil or do not match this CPU's address words, and the encoder rejects them. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded.
 
-`TMR` is stored as opcode `0x0051` (the compiler table's TMR word is `0x0050`). `UCNT` is `0x0080`. `UCNT.D` is `0x0081`.
+`TMR` is stored as opcode `0x0051` (the compiler table's TMR word is `0x0050`). `UCNT` is `0x0080`. `UCNT.D` is `0x0081`. `SR start end` is opcode `0x00B0`, the start address, `FFFF`, and the end address.
 
 Compare contacts, block coils, math, drum, and the other timer time bases are not encoded. This CPU's program does not use them.
 
