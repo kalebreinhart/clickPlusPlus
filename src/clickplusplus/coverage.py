@@ -55,18 +55,20 @@ def coverage() -> list[dict[str, str]]:
             "id": "runtime-data",
             "status": "closed",
             "detail": (
-                "V-memory read frames were observed, and their class numbers were "
-                "not tied to X, Y, C, or DS. There is no data read or write command "
+                "Protocol 0 has ten V-memory read classes. Their command bytes and "
+                "address adds are in KECommServer.exe, and that file has no DS, X, "
+                "or Y name on those classes. There is no data read or write command "
                 "until a named address is read back as that value."
             ),
         },
         {
             "id": "system-config",
-            "status": "closed",
+            "status": "catalog",
             "detail": (
-                "COM ports, Ethernet, passwords, retentive setup, and the other "
-                "Software Setup pages live in Project.ini keys whose meaning is "
-                "not known. They are not written."
+                "Lists the English template key names for ports, Ethernet, PID, "
+                "calendar battery, PWM, PTO, data logging, and MQTT. Values are "
+                "not interpreted and nothing is written. A saved Project.ini may "
+                "spell those settings as SecN and KeyN, and that spelling is not decoded."
             ),
         },
         {

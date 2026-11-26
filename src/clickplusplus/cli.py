@@ -22,6 +22,7 @@ from .menu import MenuError, families
 from .mnemonic import MnemonicError, encode_words, instruction_catalog
 from .modules import ModuleError, find_module, list_modules
 from .programs import bench_rungs, end_rungs, machine1_rungs
+from .setup import SetupError, setup_keys
 from .project import (
     ProjectError,
     clear_slot,
@@ -83,6 +84,10 @@ def main(argv: list[str] | None = None) -> int:
     family_p = sub.add_parser("families", parents=[common], help="list the CLICK editor instruction menu")
     family_p.add_argument("--group", choices=("contact", "coil", "box"))
     family_p.set_defaults(func=cmd_families)
+
+    setup_p = sub.add_parser("setup", parents=[common], help="list software-setup template key names")
+    setup_p.add_argument("section", nargs="?")
+    setup_p.set_defaults(func=cmd_setup)
 
     example_p = sub.add_parser("example", parents=[common], help="print a ladder that round-tripped")
     example_p.add_argument("name", choices=sorted(EXAMPLES))
@@ -186,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except (
         MnemonicError, ImageError, LadderError, ProtocolError, TransportError,
-        TimeoutError, ProjectError, CatalogError, ModuleError, MenuError,
+        TimeoutError, ProjectError, CatalogError, ModuleError, MenuError, SetupError,
     ) as exc:
         return fail(args, str(exc))
     except BrokenPipeError:
@@ -256,6 +261,26 @@ def cmd_families(args: argparse.Namespace) -> int:
     for row in rows:
         print(f"{row['group']:<8} {row['id']:>5}  {row['name']}")
         print(f"         {row['description']}")
+    return 0
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    rows = setup_keys(args.section)
+    if args.section:
+        section = rows[0]
+        if args.json:
+            return ok(args, "setup", section)
+        print(section["name"])
+        for key in section["keys"]:
+            print(f"  {key}")
+        return 0
+    if args.json:
+        return ok(args, "setup", {
+            "sections": [{"name": row["name"], "keys": len(row["keys"])} for row in rows],
+            "count": len(rows),
+        })
+    for row in rows:
+        print(f"{row['name']:<22} {len(row['keys'])} keys")
     return 0
 
 

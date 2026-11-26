@@ -40,7 +40,7 @@ clickplusplus project import-addresses pump Address.csv
 clickplusplus project check pump --json
 ```
 
-`DS`, `SD`, `SC`, `TD`, `CTD`, and `TXT` encode to ladder address words. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded. Runtime data reads are not wired. Firmware and `.ckp` files stay out of this tool.
+`DS`, `SD`, `SC`, `TD`, `CTD`, and `TXT` encode to ladder address words. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded. `clickplusplus setup` lists the English software-setup template key names, including PID, PWM, and PTO. Those names are not written, and a `SecN` / `KeyN` project file is not decoded. Runtime data reads are not wired. Firmware and `.ckp` files stay out of this tool.
 
 `clickplusplus modules` lists the six C2 CPUs and the C2 option modules from the CLICK 3.92 module table. A project can record that hardware. The record stays in the project directory.
 

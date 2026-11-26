@@ -6,7 +6,7 @@ from .ladder import format_ladder, load_ladder, parse_ladder
 from .mnemonic import encode_file
 from .project import init_project, load_project, project_image
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "decode_image",
