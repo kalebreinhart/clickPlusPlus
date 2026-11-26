@@ -12,8 +12,8 @@ from pathlib import Path
 from clickplusplus.catalog import CatalogError, describe, ranges, system_names
 from clickplusplus.cli import main
 from clickplusplus.coverage import coverage
-from clickplusplus.ladder import format_ladder
-from clickplusplus.mnemonic import encode_file, encode_words
+from clickplusplus.ladder import format_ladder, parse_ladder
+from clickplusplus.mnemonic import decode_words, encode_file, encode_words
 from clickplusplus.programs import bench_rungs
 from clickplusplus.project import (
     ProjectError,
@@ -33,7 +33,8 @@ class CatalogTests(unittest.TestCase):
         mode = describe("_PLC_Mode")
         self.assertEqual(mode["address"], "SC11")
         self.assertEqual(mode["access"], "R")
-        self.assertFalse(mode["ladder"])
+        self.assertTrue(mode["ladder"])
+        self.assertEqual(mode["ladder_word"], "0xF00A")
         always = describe("SC1")
         self.assertEqual(always["system_nickname"], "_Always_ON")
         self.assertEqual(describe("SC50")["access"], "R")
@@ -50,9 +51,25 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(x105["ladder"])
         x1 = describe("X1")
         self.assertFalse(x1["ladder"])
-        self.assertEqual(describe("DS1")["datatype"], "INT")
+        ds1 = describe("DS1")
+        self.assertEqual(ds1["datatype"], "INT")
+        self.assertTrue(ds1["ladder"])
+        self.assertEqual(ds1["ladder_word"], "0x0000")
+        self.assertFalse(describe("DD1")["ladder"])
+        self.assertFalse(describe("DF1")["ladder"])
+        self.assertFalse(describe("DH1")["ladder"])
+        self.assertFalse(describe("XD0")["ladder"])
         with self.assertRaises(CatalogError):
             describe("not-an-address")
+
+    def test_data_address_words_round_trip(self) -> None:
+        self.assertEqual(describe("SD1")["ladder_word"], "0x5000")
+        self.assertEqual(describe("TD500")["ladder_word"], "0x61F3")
+        self.assertEqual(describe("CTD2")["ladder_word"], "0x6802")
+        self.assertEqual(describe("TXT1")["ladder_word"], "0x7000")
+        rungs = parse_ladder("LD SC11\nOUT DS2\n\nCOPY SD1 TD1\n")
+        decoded = [item for rung in decode_words(encode_words(rungs)) for item in rung]
+        self.assertEqual(decoded, [("LD", "SC11"), ("OUT", "DS2"), ("COPY", "SD1 TD1")])
 
 
 class ProjectTests(unittest.TestCase):

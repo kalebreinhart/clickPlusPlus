@@ -4,8 +4,9 @@ Ranges and system nicknames come from the CLICK 3.92 ``PLCType0`` table:
 memory type, numeric span, datatype, whether initial value and retentive
 can change, and read or read/write. This CPU's ladder also uses X and Y
 addresses that table does not list. Those stay encodable when the mnemonic
-word is known. ``SC``, ``SD``, and the data registers are named here and are
-not encoded until a captured mnemonic word exists for them.
+word is known. DS, SD, SC, TD, CTD, and TXT have fixed address words.
+DD, DF, and DH add a type-list base that is not a fixed immediate, so they
+are not encoded. XD and YD take a trailing U flag and are not encoded.
 """
 
 from __future__ import annotations
@@ -14,7 +15,20 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from .mnemonic import MnemonicError, c_word, ct_word, t_word, x_word, y_word
+from .mnemonic import (
+    MnemonicError,
+    c_word,
+    ct_word,
+    ctd_word,
+    ds_word,
+    sc_word,
+    sd_word,
+    t_word,
+    td_word,
+    txt_word,
+    x_word,
+    y_word,
+)
 
 _DATA = Path(__file__).with_name("plctype0.json")
 
@@ -80,6 +94,18 @@ def ladder_word(memory: str, number: int) -> int | None:
             return x_word(number)
         if memory == "Y":
             return y_word(number)
+        if memory == "DS":
+            return ds_word(number)
+        if memory == "SD":
+            return sd_word(number)
+        if memory == "SC":
+            return sc_word(number)
+        if memory == "TD":
+            return td_word(number)
+        if memory == "CTD":
+            return ctd_word(number)
+        if memory == "TXT":
+            return txt_word(number)
     except MnemonicError:
         return None
     return None

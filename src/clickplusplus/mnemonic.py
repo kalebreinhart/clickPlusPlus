@@ -101,6 +101,48 @@ def ct_word(address: int) -> int:
     return 0xCC00 + (address - 1)
 
 
+def ds_word(address: int) -> int:
+    """DS word is ``n - 1``. Parser stores it at VA ``0x1001d8e3``."""
+    if not 1 <= address <= 4500:
+        raise MnemonicError(f"DS{address} is outside DS1-DS4500")
+    return address - 1
+
+
+def sd_word(address: int) -> int:
+    """SD word is ``0x5000 + n - 1``. Stored at VA ``0x1001d02c``."""
+    if not 1 <= address <= 1000:
+        raise MnemonicError(f"SD{address} is outside SD1-SD1000")
+    return 0x5000 + (address - 1)
+
+
+def sc_word(address: int) -> int:
+    """SC word is ``0xF000 + n - 1``. Stored at VA ``0x1001d0fe``."""
+    if not 1 <= address <= 1000:
+        raise MnemonicError(f"SC{address} is outside SC1-SC1000")
+    return 0xF000 + (address - 1)
+
+
+def td_word(address: int) -> int:
+    """TD word is ``0x6000 + n - 1``. Stored at VA ``0x1001d243``."""
+    if not 1 <= address <= 500:
+        raise MnemonicError(f"TD{address} is outside TD1-TD500")
+    return 0x6000 + (address - 1)
+
+
+def ctd_word(address: int) -> int:
+    """CTD word is ``0x6800 + 2 * (n - 1)``. Stored at VA ``0x1001d62b``."""
+    if not 1 <= address <= 250:
+        raise MnemonicError(f"CTD{address} is outside CTD1-CTD250")
+    return 0x6800 + 2 * (address - 1)
+
+
+def txt_word(address: int) -> int:
+    """TXT word is ``0x7000 + n - 1``. Stored at VA ``0x1001d3aa``."""
+    if not 1 <= address <= 1000:
+        raise MnemonicError(f"TXT{address} is outside TXT1-TXT1000")
+    return 0x7000 + (address - 1)
+
+
 def x_word(address: int) -> int:
     if 69 <= address <= 1187 or 1320 <= address <= 2000:
         return 0xC000 | (address - 69)
@@ -124,6 +166,18 @@ def y_word(address: int) -> int:
 
 def address_text(word: int) -> str:
     """Invert an address word. Y401-Y499 wins over the overlapping Y300 formula."""
+    if 0 <= word <= 4499:
+        return f"DS{word + 1}"
+    if 0x5000 <= word <= 0x5000 + 999:
+        return f"SD{word - 0x5000 + 1}"
+    if 0x6000 <= word <= 0x6000 + 499:
+        return f"TD{word - 0x6000 + 1}"
+    if 0x6800 <= word <= 0x6800 + 2 * 249 and (word - 0x6800) % 2 == 0:
+        return f"CTD{(word - 0x6800) // 2 + 1}"
+    if 0x7000 <= word <= 0x7000 + 999:
+        return f"TXT{word - 0x7000 + 1}"
+    if 0xF000 <= word <= 0xF000 + 999:
+        return f"SC{word - 0xF000 + 1}"
     if 0xD000 <= word <= 0xD000 + 1999:
         return f"C{word - 0xD000 + 1}"
     if 0xCC00 <= word <= 0xCC00 + 249:
@@ -138,13 +192,27 @@ def address_text(word: int) -> str:
         number = word - 0xC000 + 69
         if x_word(number) == word:
             return f"X{number}"
-    raise MnemonicError(f"address 0x{word:04X} is not a C, T, CT, X, or Y word")
+    raise MnemonicError(
+        f"address 0x{word:04X} is not a C, T, CT, X, Y, DS, SD, SC, TD, CTD, or TXT word"
+    )
 
 
 def _operand(text: str) -> int:
     try:
+        if text.startswith("CTD"):
+            return ctd_word(int(text[3:]))
+        if text.startswith("TXT"):
+            return txt_word(int(text[3:]))
         if text.startswith("CT"):
             return ct_word(int(text[2:]))
+        if text.startswith("TD"):
+            return td_word(int(text[2:]))
+        if text.startswith("SD"):
+            return sd_word(int(text[2:]))
+        if text.startswith("SC"):
+            return sc_word(int(text[2:]))
+        if text.startswith("DS"):
+            return ds_word(int(text[2:]))
         kind, number = text[0], int(text[1:])
     except (ValueError, IndexError) as exc:
         raise MnemonicError(f"bad address {text!r}") from exc

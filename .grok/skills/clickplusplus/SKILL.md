@@ -31,7 +31,7 @@ END
 EOP bare
 ```
 
-`clickplusplus instructions --json` lists every mnemonic and its operand. `clickplusplus families --json` lists the CLICK editor menu (names and help text, not opcodes). An illegal address raises an error that names the legal range. Do not invent compare, math, drum, block-coil, or other timer time-base instructions. `TMR` is the stored `0x0051` form.
+`clickplusplus instructions --json` lists every mnemonic and its operand. `clickplusplus families --json` lists the CLICK editor menu (names and help text, not opcodes). An illegal address raises an error that names the legal range. `DS`, `SD`, `SC`, `TD`, `CTD`, and `TXT` encode. `DD`, `DF`, `DH`, `XD`, and `YD` do not. Do not invent compare, math, drum, block-coil, or other timer time-base instructions. `TMR` is the stored `0x0051` form.
 
 ## Project and addresses
 

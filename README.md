@@ -40,7 +40,7 @@ clickplusplus project import-addresses pump Address.csv
 clickplusplus project check pump --json
 ```
 
-`SC`, `SD`, and the data registers (`DS`, `DD`, `DF`, `DH`, `TD`, `CTD`, `TXT`) are named. They are not written into ladder words yet. Runtime data reads and Software Setup are not wired: the V-memory class numbers and the `Project.ini` keys are not tied to those names. Firmware and `.ckp` files stay out of this tool.
+`DS`, `SD`, `SC`, `TD`, `CTD`, and `TXT` encode to ladder address words. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded. Runtime data reads are not wired. Firmware and `.ckp` files stay out of this tool.
 
 `clickplusplus modules` lists the six C2 CPUs and the C2 option modules from the CLICK 3.92 module table. A project can record that hardware. The record stays in the project directory.
 
@@ -64,7 +64,7 @@ JSON input is `{"rungs": [[{"mnemonic": "LD", "operand": "C1"}]]}`.
 
 ## Addresses
 
-`C1`–`C2000`, `T1`–`T500`, `CT1`–`CT250`, `X69`–`X1187`, `X1320`–`X2000`, `Y300`–`Y332`, and `Y401`–`Y499`. Other X and Y numbers alias a coil or do not match this CPU's address words, and the encoder rejects them.
+`C1`–`C2000`, `T1`–`T500`, `CT1`–`CT250`, `X69`–`X1187`, `X1320`–`X2000`, `Y300`–`Y332`, and `Y401`–`Y499`. `DS1`–`DS4500` is `n-1`. `SD1`–`SD1000` is `0x5000+n-1`. `SC1`–`SC1000` is `0xF000+n-1`. `TD1`–`TD500` is `0x6000+n-1`. `CTD1`–`CTD250` is `0x6800+2*(n-1)`. `TXT1`–`TXT1000` is `0x7000+n-1`. Other X and Y numbers alias a coil or do not match this CPU's address words, and the encoder rejects them. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded.
 
 `TMR` is stored as opcode `0x0051` (the compiler table's TMR word is `0x0050`). `UCNT` is `0x0080`. `UCNT.D` is `0x0081`.
 
