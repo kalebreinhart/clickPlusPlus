@@ -14,6 +14,10 @@ Address classes that this image uses:
 - ``T1``..``T500``: ``0xC800 + (n - 1)``
 - ``CT1``..``CT250``: ``0xCC00 + (n - 1)``
 - ``X69``..``X1187`` and ``X1320``..``X2000``: ``0xC000 | (n - 69)``
+- ``Y1``..``Y16``, ``Y21``..``Y36``, ``Y101``..``Y116``, ``Y201``..``Y216``,
+  and ``Y801``..``Y816``: ``0xC400 + (k // 100) * 32 + (k % 100)``,
+  where ``k = n - 1`` and ``k -= 4`` when ``20 <= k <= 35``.
+  ``Y1`` is ``0xC400``. This is the compiler's Y word at VA ``0x1001deb2``.
 - ``Y300``..``Y332``: ``0xC400 | (n - 205)``
 - ``Y401``..``Y499``: ``0xC480 + (n - 401)``
 
@@ -152,16 +156,34 @@ def x_word(address: int) -> int:
     )
 
 
+# PLCType output banks whose compiler words do not collide with Y300-Y332
+# or Y401-Y499. Y21-Y36 uses the k -= 4 adjustment at VA 0x1001de29.
+_Y_BANKS = ((1, 16), (21, 36), (101, 116), (201, 216), (801, 816))
+
+
+def _y_dll(address: int) -> int:
+    """Y mnemonic word from Compile_real.dll VA 0x1001de1e."""
+    k = address - 1
+    if 0x14 <= k <= 0x23:
+        k -= 4
+    return 0xC400 + (k // 100) * 32 + (k % 100)
+
+
 def y_word(address: int) -> int:
     if 300 <= address <= 332:
         return 0xC400 | (address - 205)
     if 401 <= address <= 499:
         return 0xC480 + (address - 401)
+    if any(start <= address <= end for start, end in _Y_BANKS):
+        return _y_dll(address)
     if 333 <= address <= 399:
         raise MnemonicError(
             f"Y{address} aliases a Y401-Y499 coil; use Y300-Y332 or Y401-Y499"
         )
-    raise MnemonicError(f"Y{address} is outside Y300-Y332 and Y401-Y499")
+    raise MnemonicError(
+        f"Y{address} is outside Y1-Y16, Y21-Y36, Y101-Y116, Y201-Y216, "
+        "Y300-Y332, Y401-Y499, and Y801-Y816"
+    )
 
 
 def address_text(word: int) -> str:
@@ -188,6 +210,10 @@ def address_text(word: int) -> str:
         return f"Y{word - 0xC480 + 401}"
     if 0xC45F <= word <= 0xC47F:
         return f"Y{word - 0xC400 + 205}"
+    for start, end in _Y_BANKS:
+        for number in range(start, end + 1):
+            if _y_dll(number) == word:
+                return f"Y{number}"
     if 0xC000 <= word <= 0xC78B:
         number = word - 0xC000 + 69
         if x_word(number) == word:

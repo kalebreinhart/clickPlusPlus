@@ -109,6 +109,17 @@ class MnemonicTests(unittest.TestCase):
             encode_words([[("SR", "C1")]])
 
     def test_address_edges(self) -> None:
+        self.assertEqual(y_word(1), 0xC400)
+        self.assertEqual(y_word(2), 0xC401)
+        self.assertEqual(y_word(5), 0xC404)
+        self.assertEqual(y_word(6), 0xC405)
+        self.assertEqual(y_word(21), 0xC410)
+        self.assertEqual(address_text(0xC400), "Y1")
+        self.assertEqual(address_text(y_word(6)), "Y6")
+        self.assertEqual(address_text(y_word(116)), "Y116")
+        self.assertEqual(decode_words(encode_words([[("OUT", "Y1"), ("OUT", "Y6")]])), [
+            [("OUT", "Y1")], [("OUT", "Y6")],
+        ])
         self.assertEqual(address_text(y_word(316)), "Y316")
         self.assertEqual(address_text(y_word(401)), "Y401")
         self.assertEqual(address_text(y_word(332)), "Y332")

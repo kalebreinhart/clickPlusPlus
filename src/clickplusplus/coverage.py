@@ -26,7 +26,8 @@ def coverage() -> list[dict[str, str]]:
             "status": "catalog",
             "detail": (
                 "Names every PLCType0 span and system nickname. Ladder words "
-                "are proven for C, T, CT, X, Y300-Y332, Y401-Y499, DS, SD, SC, "
+                "are proven for C, T, CT, X, Y1-Y16, Y21-Y36, Y101-Y116, "
+                "Y201-Y216, Y300-Y332, Y401-Y499, Y801-Y816, DS, SD, SC, "
                 "TD, CTD, and TXT. DD, DF, and DH add a type-list base that is "
                 "not a fixed immediate. XD and YD take a trailing U flag. Those "
                 "five are named and are not encoded."
