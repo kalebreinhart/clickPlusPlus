@@ -34,9 +34,11 @@ def coverage() -> list[dict[str, str]]:
             "id": "project",
             "status": "proven",
             "detail": (
-                "A project directory holds the ladder and address rows "
-                "(nickname, comment, initial value, retentive). Nicknames resolve "
-                "before encode. This is not a CLICK .ckp and CLICK will not open it."
+                "A project directory holds the ladder, the recorded CPU and option "
+                "modules, and address rows (nickname, comment, initial value, retentive). "
+                "CLICK Address.csv rows with Use 1 can be imported. Use 0 system rows "
+                "are skipped. Nicknames resolve before encode. This is not a CLICK .ckp "
+                "and CLICK will not open it."
             ),
         },
         {

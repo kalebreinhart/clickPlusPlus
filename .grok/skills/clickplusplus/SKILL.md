@@ -40,6 +40,7 @@ A project directory is the agent’s document. It is not a `.ckp`. CLICK will no
 ```bash
 clickplusplus project init DIR
 clickplusplus project address DIR C321 --nickname RunPermit --json
+clickplusplus project import-addresses DIR Address.csv --json
 clickplusplus project check DIR --json
 clickplusplus address _PLC_Mode --json
 clickplusplus modules --kind cpu --json
@@ -48,7 +49,7 @@ clickplusplus project slot DIR 1 C2-14D1 --json
 clickplusplus coverage --json
 ```
 
-`project check` rewrites nicknames to addresses and encodes. `coverage` is the list of what is proven, only catalogued, closed, or refused. Do not invent a data-read or Software Setup write while `coverage` says that area is closed. Do not open or write a `.ckp`.
+`project import-addresses` copies `Use` 1 rows from a CLICK `Address.csv`. `Use` 0 system rows are skipped. `AddrKey` and `DataType` are not interpreted. `project check` rewrites nicknames to addresses and encodes. Its `missing_addresses` list is ladder addresses with no project row. The ladder still encodes. `coverage` is the list of what is proven, only catalogued, closed, or refused. Do not invent a data-read or Software Setup write while `coverage` says that area is closed. Do not open or write a `.ckp`.
 
 `modules` lists C2 CPUs and option modules. `project cpu` and `project slot` record that choice in the project directory. A slot record is not a download. `C2-01CPU` has no option slots. A `-2` CPU has two.
 

@@ -10,6 +10,7 @@ written to the PLC.
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 from pathlib import Path
@@ -23,6 +24,10 @@ from .programs import end_rungs
 
 FORMAT = "clickplusplus.project"
 VERSION = 1
+ADDRESS_COLUMNS = (
+    "AddrKey", "MemoryType", "Address", "DataType", "Nickname",
+    "Use", "InitialValue", "Retentive", "Comment",
+)
 RESERVED = {
     "LOG", "SUM", "SIN", "ASIN", "RAD", "COS", "ACOS", "SQRT", "DEG",
     "TAN", "ATAN", "LN", "PI", "MOD", "AND", "OR", "XOR", "LSH", "RSH",
@@ -113,6 +118,54 @@ def set_slot(directory: str | Path, slot: int, name: str) -> dict:
     return record
 
 
+def import_addresses(directory: str | Path, csv_path: str | Path) -> dict[str, int]:
+    """Copy CLICK Address.csv rows into the project.
+
+    ``Use`` 0 is a system nickname already in the address catalog, so those
+    rows are counted and skipped. ``Use`` 1 is stored. ``AddrKey`` and
+    ``DataType`` are not interpreted. A bad row stops the import and names
+    its line.
+    """
+    path = Path(csv_path)
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        raise ProjectError(f"cannot read {path}: {exc}") from exc
+    reader = csv.DictReader(text.splitlines())
+    if list(reader.fieldnames or []) != list(ADDRESS_COLUMNS):
+        raise ProjectError("address file header is not the CLICK Address.csv columns")
+    imported = 0
+    skipped = 0
+    for index, row in enumerate(reader, start=2):
+        use = (row.get("Use") or "").strip()
+        if use == "0":
+            skipped += 1
+            continue
+        if use != "1":
+            raise ProjectError(f"line {index}: Use must be 0 or 1")
+        memory = (row.get("MemoryType") or "").strip()
+        address = (row.get("Address") or "").strip()
+        if not address.isdigit():
+            raise ProjectError(f"line {index}: Address is not a number")
+        retentive = (row.get("Retentive") or "").strip()
+        if retentive not in ("0", "1"):
+            raise ProjectError(f"line {index}: Retentive must be 0 or 1")
+        try:
+            set_address(
+                directory,
+                memory,
+                int(address),
+                nickname=(row.get("Nickname") or "").strip(),
+                comment=row.get("Comment") or "",
+                initial=(row.get("InitialValue") or "").strip(),
+                retentive=retentive == "1",
+            )
+        except ProjectError as exc:
+            raise ProjectError(f"line {index}: {exc}") from exc
+        imported += 1
+    return {"imported": imported, "skipped_system": skipped}
+
+
 def clear_slot(directory: str | Path, slot: int) -> None:
     root = Path(directory)
     document = load_project(root)
@@ -170,6 +223,32 @@ def resolved_rungs(directory: str | Path) -> Rungs:
 
 def project_image(directory: str | Path) -> bytes:
     return type1_image(resolved_rungs(directory))
+
+
+def used_addresses(directory: str | Path) -> list[dict[str, int | str]]:
+    """Addresses the ladder names after nickname resolution, in first-use order."""
+    found: list[dict[str, int | str]] = []
+    seen: set[tuple[str, int]] = set()
+    for rung in resolved_rungs(directory):
+        for _mnemonic, operand in rung:
+            for token in operand.split():
+                parsed = parse_address(token)
+                if parsed is None or parsed in seen:
+                    continue
+                seen.add(parsed)
+                found.append({"memory": parsed[0], "number": parsed[1]})
+    return found
+
+
+def missing_addresses(directory: str | Path) -> list[str]:
+    """Ladder addresses that have no project row. The ladder still encodes."""
+    document = load_project(directory)
+    listed = {(row["memory"], row["number"]) for row in document["addresses"]}
+    return [
+        f"{row['memory']}{row['number']}"
+        for row in used_addresses(directory)
+        if (row["memory"], row["number"]) not in listed
+    ]
 
 
 def _validate_row(

@@ -26,9 +26,11 @@ from .project import (
     clear_slot,
     init_project,
     load_project,
+    missing_addresses,
     project_image,
     remove_address,
     resolved_rungs,
+    import_addresses,
     set_address,
     set_cpu,
     set_slot,
@@ -154,6 +156,12 @@ def main(argv: list[str] | None = None) -> int:
     set_p.add_argument("--retentive", action="store_true")
     set_p.add_argument("--remove", action="store_true")
     set_p.set_defaults(func=cmd_project_address)
+    import_p = project_sub.add_parser(
+        "import-addresses", parents=[common], help="copy Use=1 rows from a CLICK Address.csv",
+    )
+    import_p.add_argument("directory")
+    import_p.add_argument("csv")
+    import_p.set_defaults(func=cmd_project_import)
     check_project = project_sub.add_parser("check", parents=[common], help="resolve nicknames and encode")
     check_project.add_argument("directory")
     check_project.set_defaults(func=cmd_project_check)
@@ -352,14 +360,25 @@ def cmd_project_address(args: argparse.Namespace) -> int:
     return ok(args, "project-address", {"address": record}, f"set {record['memory']}{record['number']}")
 
 
+def cmd_project_import(args: argparse.Namespace) -> int:
+    result = import_addresses(args.directory, args.csv)
+    text = f"imported {result['imported']}, skipped {result['skipped_system']} system rows"
+    return ok(args, "project-import-addresses", result, text)
+
+
 def cmd_project_check(args: argparse.Namespace) -> int:
     rungs = resolved_rungs(args.directory)
     image = project_image(args.directory)
+    missing = missing_addresses(args.directory)
+    text = f"{instruction_count(rungs)} instructions, {len(image)} bytes, {_sha(image)}"
+    if missing:
+        text += f", {len(missing)} ladder addresses have no project row"
     return ok(args, "project-check", {
         "instructions": instruction_count(rungs),
         "bytes": len(image),
         "sha256": _sha(image),
-    }, f"{instruction_count(rungs)} instructions, {len(image)} bytes, {_sha(image)}")
+        "missing_addresses": missing,
+    }, text)
 
 
 def cmd_project_encode(args: argparse.Namespace) -> int:

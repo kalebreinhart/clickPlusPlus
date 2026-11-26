@@ -15,7 +15,15 @@ from clickplusplus.coverage import coverage
 from clickplusplus.ladder import format_ladder
 from clickplusplus.mnemonic import encode_file, encode_words
 from clickplusplus.programs import bench_rungs
-from clickplusplus.project import ProjectError, init_project, project_image, resolved_rungs, set_address
+from clickplusplus.project import (
+    ProjectError,
+    import_addresses,
+    init_project,
+    load_project,
+    project_image,
+    resolved_rungs,
+    set_address,
+)
 
 
 class CatalogTests(unittest.TestCase):
@@ -94,6 +102,64 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(areas["runtime-data"], "closed")
         self.assertEqual(areas["firmware"], "refused")
         self.assertEqual(areas["ckp"], "refused")
+
+
+class AddressImportTests(unittest.TestCase):
+    def test_use_one_rows_are_copied_and_system_rows_are_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "job"
+            csv_path = Path(directory) / "Address.csv"
+            csv_path.write_text(
+                "\ufeff"
+                '"AddrKey","MemoryType","Address","DataType","Nickname","Use","InitialValue","Retentive","Comment"\n'
+                '83886282,"SC","202",0,"_Fixed_Scan_Mode",0,"0",0,\n'
+                '33554733,"C","301",0,"RunPermit",1,,0,"pump"\n'
+                '16777517,"Y","301",0,,1,"1",1,\n',
+                encoding="utf-8",
+            )
+            init_project(root)
+            result = import_addresses(root, csv_path)
+            self.assertEqual(result, {"imported": 2, "skipped_system": 1})
+            saved = load_project(root)
+            self.assertEqual(saved["addresses"], [
+                {
+                    "memory": "C",
+                    "number": 301,
+                    "nickname": "RunPermit",
+                    "comment": "pump",
+                    "initial": "",
+                    "retentive": False,
+                },
+                {
+                    "memory": "Y",
+                    "number": 301,
+                    "nickname": "",
+                    "comment": "",
+                    "initial": "1",
+                    "retentive": True,
+                },
+            ])
+            bad = Path(directory) / "bad.csv"
+            bad.write_text(
+                '"AddrKey","MemoryType","Address","DataType","Nickname","Use","InitialValue","Retentive","Comment"\n'
+                '1,"C","2",0,"AND",1,,0,\n',
+                encoding="utf-8",
+            )
+            with self.assertRaises(ProjectError):
+                import_addresses(root, bad)
+
+    def test_check_reports_ladder_addresses_without_a_row(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "job"
+            init_project(root)
+            (root / "main.ladder").write_text("LD C1\nOUT C2\n", encoding="utf-8")
+            set_address(root, "C", 1, nickname="Start")
+            buffer = StringIO()
+            with redirect_stdout(buffer):
+                self.assertEqual(main(["project", "check", str(root), "--json"]), 0)
+            payload = json.loads(buffer.getvalue())
+            self.assertEqual(payload["missing_addresses"], ["C2"])
+            self.assertGreater(payload["bytes"], 0)
 
 
 if __name__ == "__main__":
