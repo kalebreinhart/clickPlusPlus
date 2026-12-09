@@ -33,7 +33,7 @@ class LadderError(ValueError):
 
 def parse_ladder(text: str) -> Rungs:
     stripped = text.lstrip()
-    if stripped.startswith("{") or stripped.startswith("["):
+    if stripped.startswith(("{", "[")):
         return _parse_json(stripped)
     rungs: Rungs = []
     current: list[tuple[str, str]] = []
@@ -74,17 +74,37 @@ def format_ladder(rungs: Rungs) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _strip_comment(raw: str) -> str:
+    in_quote = False
+    for idx, ch in enumerate(raw):
+        if ch == '"':
+            in_quote = not in_quote
+        elif ch == "#" and not in_quote:
+            return raw[:idx].strip()
+    return raw.strip()
+
+
+def _normalize_operand(operand: str) -> str:
+    if operand.lower() == "bare":
+        return "bare"
+    out: list[str] = []
+    in_quote = False
+    for ch in operand:
+        if ch == '"':
+            in_quote = not in_quote
+            out.append(ch)
+        else:
+            out.append(ch if in_quote else ch.upper())
+    return "".join(out)
+
+
 def _parse_line(raw: str, number: int) -> tuple[str, str] | None:
-    line = raw.split("#", 1)[0].strip()
+    line = _strip_comment(raw)
     if not line or line.startswith(";"):
         return None
     parts = line.split(None, 1)
     mnemonic = parts[0].upper()
-    operand = parts[1].strip() if len(parts) > 1 else ""
-    if operand.lower() == "bare":
-        operand = "bare"
-    else:
-        operand = operand.upper()
+    operand = _normalize_operand(parts[1].strip()) if len(parts) > 1 else ""
     if mnemonic not in KNOWN:
         raise LadderError(f"line {number}: unknown mnemonic {mnemonic}")
     if mnemonic in FFFF and mnemonic != "EOP" and operand:
@@ -112,11 +132,7 @@ def _parse_json(text: str) -> Rungs:
             if not isinstance(item, dict) or "mnemonic" not in item:
                 raise LadderError("each instruction needs a mnemonic")
             mnemonic = str(item["mnemonic"]).upper()
-            operand = str(item.get("operand", ""))
-            if operand.lower() == "bare":
-                operand = "bare"
-            else:
-                operand = operand.upper()
+            operand = _normalize_operand(str(item.get("operand", "")))
             if mnemonic not in KNOWN:
                 raise LadderError(f"unknown mnemonic {mnemonic}")
             instructions.append((mnemonic, operand))

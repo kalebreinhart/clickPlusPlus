@@ -20,6 +20,9 @@ from .mnemonic import (
     c_word,
     ct_word,
     ctd_word,
+    dd_word,
+    df_word,
+    dh_word,
     ds_word,
     sc_word,
     sd_word,
@@ -27,7 +30,9 @@ from .mnemonic import (
     td_word,
     txt_word,
     x_word,
+    xd_word,
     y_word,
+    yd_word,
 )
 
 _DATA = Path(__file__).with_name("plctype0.json")
@@ -96,6 +101,12 @@ def ladder_word(memory: str, number: int) -> int | None:
             return y_word(number)
         if memory == "DS":
             return ds_word(number)
+        if memory == "DD":
+            return dd_word(number)
+        if memory == "DH":
+            return dh_word(number)
+        if memory == "DF":
+            return df_word(number)
         if memory == "SD":
             return sd_word(number)
         if memory == "SC":
@@ -106,6 +117,10 @@ def ladder_word(memory: str, number: int) -> int | None:
             return ctd_word(number)
         if memory == "TXT":
             return txt_word(number)
+        if memory == "XD":
+            return xd_word(number // 2, bool(number % 2))
+        if memory == "YD":
+            return yd_word(number // 2, bool(number % 2))
     except MnemonicError:
         return None
     return None
@@ -124,9 +139,9 @@ def describe(text: str) -> dict:
         raise CatalogError(f"{text} is not a CLICK address or system nickname")
     record = _describe_number(*parsed)
     record["query"] = text
-    named = _system_at(parsed[0], parsed[1])
-    if named is not None:
-        record["system_nickname"] = named
+    system_name = _system_at(parsed[0], parsed[1])
+    if system_name is not None:
+        record["system_nickname"] = system_name
     return record
 
 
