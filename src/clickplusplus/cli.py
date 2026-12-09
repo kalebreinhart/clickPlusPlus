@@ -37,7 +37,7 @@ from .project import (
     set_cpu,
     set_slot,
 )
-from .transport import SerialTransport, TransportError
+from .transport import SerialTransport, TransportError, default_port, list_ports
 
 REFUSED = 2
 EXAMPLES = {
@@ -94,7 +94,14 @@ def main(argv: list[str] | None = None) -> int:
     example_p.set_defaults(func=cmd_example)
 
     port_parent = argparse.ArgumentParser(add_help=False)
-    port_parent.add_argument("--port", default="/dev/ttyACM0")
+    port_parent.add_argument(
+        "--port",
+        default=default_port(),
+        help="serial port (default /dev/ttyACM0 on Linux; e.g. COM3 on Windows)",
+    )
+
+    ports_p = sub.add_parser("ports", parents=[common], help="list available USB serial ports")
+    ports_p.set_defaults(func=cmd_ports)
 
     ident_p = sub.add_parser("identity", parents=[common, port_parent], help="read CPU identity")
     ident_p.set_defaults(func=cmd_identity)
@@ -458,6 +465,18 @@ def cmd_example(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ports(args: argparse.Namespace) -> int:
+    rows = list_ports()
+    if args.json:
+        return ok(args, "ports", {"ports": rows, "count": len(rows)})
+    for row in rows:
+        if row["device"] and row["device"] != row["port"]:
+            print(f"{row['port']:<8} {row['device']}")
+        else:
+            print(row["port"])
+    return 0
+
+
 def cmd_identity(args: argparse.Namespace) -> int:
     with SerialTransport(args.port) as transport:
         ident = Client(transport).identity()
@@ -532,6 +551,7 @@ def cmd_transfer(args: argparse.Namespace) -> int:
     if not args.commit:
         return fail(args, "refusing to enter transfer mode without --commit", REFUSED)
     sent = True
+    ident: dict[str, object] | None = None
     with SerialTransport(args.port) as transport:
         client = Client(transport)
         try:
@@ -539,10 +559,9 @@ def cmd_transfer(args: argparse.Namespace) -> int:
         except AlreadyInTransfer:
             sent = False
             ident = client.identity()
-        else:
-            ident = None
     if sent:
         ident = wait_for_transfer(args.port)
+    assert ident is not None
     payload = {
         "port": args.port,
         "sent": sent,

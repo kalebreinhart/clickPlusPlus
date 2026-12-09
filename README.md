@@ -72,10 +72,11 @@ Compare contacts, block coils, math, drum, and the other timer time bases are no
 
 ## USB
 
-Default port `/dev/ttyACM0`, 38400 8O1, station 1. One process may own the port.
+Default port `/dev/ttyACM0` on Linux; on Windows pass `--port COM3` (use `clickplusplus ports --json` to list detected ports, and `.\bin\clickplusplus` to run from a checkout). 38400 8O1, station 1. One process may own the port; close CLICK Programming Software before opening the port.
 
 | Command | Effect |
 | --- | --- |
+| `ports --json` | List available USB serial ports (`COMx` on Windows, `/dev/ttyACM*` / `/dev/ttyUSB*` on Linux). |
 | `identity --json` | Read identity. Byte 5 `0x7D` means transfer mode. |
 | `read --out cpu.bin --json` | Read the type-1 file. |
 | `write program.ladder --commit --json` | Download and require the readback to match. |
