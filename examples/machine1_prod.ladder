@@ -1,0 +1,205 @@
+# Machine 1 live production ladder (C2-01CPU-2 + Slot 1 C2-14D1 + Slot 2 C2-NRED)
+# Captured read-only from 192.168.1.10 / COM4 in RUN mode on 2026-12-09.
+# Re-encoding via `clickplusplus encode examples/machine1_prod.ladder` reproduces
+# the live CPU binary bit-for-bit:
+#   - 908-byte RUN-mode image (32B preamble + 876B mnemonic):
+#       CRC-32 = 0xB2D8DAC7, SHA-256 = 8b0ac85d72523d09721b061a0ccd4c859b393c7d088e15e1afc13019bd2ca5d2
+#   - 924-byte Transfer-mode Type-1 image (16B header + 32B preamble + 876B mnemonic):
+#       SHA-256 = 27cea7d80fdcbed084f8cabb2542a6c1f7d4a488ee6d2ca412791314b076bb50
+
+# Direct manual copies (Node-RED / HMI C bits -> Y outputs)
+BCPY Y301 C301 C307
+
+COPY Y313 C313
+
+# Side-pressure limit seals (X201 / X202 immediate -> C324..C327; cleared when request drops)
+LD.X X201
+SET C324
+
+LDI C330
+RST C324
+
+LD.X X202
+SET C325
+
+LDI C331
+RST C325
+
+LD.X X201
+SET C326
+
+LDI C332
+RST C326
+
+LD.X X202
+SET C327
+
+LDI C333
+RST C327
+
+# Side-pressure CW output (C2-14D1 Slot 1 Y2)
+LD C316
+LD C330
+ANDI C324
+ORB
+LD C331
+ANDI C325
+ORB
+OUT.Y Y2
+
+# Side-pressure CCW output (C2-14D1 Slot 1 Y1)
+LD C401
+LD C332
+ANDI C326
+ORB
+LD C333
+ANDI C327
+ORB
+OUT.Y Y1
+
+# Table rotate copy (C409 -> C2-14D1 Slot 1 Y5)
+BCPY Y5 C409 C409
+
+# Hop counter CT1 (falling edge X213, setpoint DS401, reset when C334 off)
+LDF X213
+AND C334
+LDI C334
+UCNT CT1 DS401
+
+# Hop motor output (C2-14D1 Slot 1 Y6)
+LD C410
+LD C334
+ANDI CT1
+ORB
+OUT.Y Y6
+
+# Preserved C411..C416 self-copy rung
+BCPY C411 C411 C416
+
+# Die push (interlocked: X105 table down, Y301 die clamp off, seal C317 on X115)
+LD.X X115
+SET C317
+
+LDI C309
+RST C317
+
+LD.X X105
+ANDI Y301
+AND C309
+ANDI C317
+OUT.Y Y309
+
+# Die pull (interlocked: X105 table down, Y301 die clamp off, seal C318 on X116)
+LD.X X116
+SET C318
+
+LDI C308
+RST C318
+
+LD.X X105
+ANDI Y301
+AND C308
+ANDI C318
+OUT.Y Y308
+
+# Table up (seal C319 on X106 upper limit)
+LD.X X106
+SET C319
+
+LDI C311
+RST C319
+
+LD C311
+ANDI C319
+OUT.Y Y311
+
+# Table down seal (X105 lower limit -> C320)
+LD.X X105
+SET C320
+
+LDI C310
+RST C320
+
+# Grinder out (Y315, seal C323 on X114 grinder position 1)
+LD.X X114
+SET C323
+
+LDI C315
+RST C323
+
+LD C315
+ANDI C323
+OUT.Y Y315
+
+# Table down output (Y310)
+LD C310
+ANDI C320
+OUT.Y Y310
+
+# Grinder in (Y314, seal C322 on X113 grinder position 0)
+LD.X X113
+SET C322
+
+LDI C314
+RST C322
+
+LD C314
+ANDI C322
+OUT.Y Y314
+
+# Table lock (Y312, latched on X111 while Y311/Y310 active or manual C312)
+LD.X X111
+AND Y311
+SET C321
+
+LD.X X111
+AND Y310
+SET C321
+
+LD C312
+SET C321
+
+LDI Y311
+ANDI Y310
+ANDI C312
+RST C321
+
+LD C321
+OUT.Y Y312
+
+# Table jog test timers (T1/T2 250 ms on C335/C336)
+LD C335
+AND C335
+TMR T1 250
+
+LD C335
+ANDI T1
+SET C311
+
+LD C335
+AND T1
+RST C311
+
+LD C336
+TMR T2 250
+
+LD C336
+ANDI T2
+SET C310
+
+LD C336
+AND T2
+RST C310
+
+# Encoder test counters (CT2 on X215, CT3 on X216, reset on C340)
+LD X215
+LD C340
+UCNT.D CT2 32000
+
+LD X216
+LD C340
+UCNT.D CT3 32000
+
+LDFP
+END
+EOP

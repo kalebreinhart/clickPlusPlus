@@ -1,32 +1,43 @@
-"""Type-1 file read and write over command 0x65.
+"""Type-1 ladder and Type-2 system-config file read/write over command 0x65.
 
-Subcommands that this CPU accepted after transfer mode:
+Works identically over USB CDC-ACM (``SerialTransport``) and Ethernet KOP UDP
+port 25425 (``KopEthernetTransport``).
+
+Subcommands accepted by C2 CPUs after transfer mode:
 
 - ``00 00`` identity. Byte 5 ``0x7D`` means transfer mode.
-- ``03 01 <size be32>`` announce. Reply byte 3 ``0`` is success.
-- ``02 01`` poll, only when announce byte 3 is 1.
-- ``04 01 <off be32> <len>`` read, max 0xFA. Data starts at byte 4.
-- ``05 01 <off be32> <len> <data>`` write, max 0xF4. Success is 6 bytes,
+- ``03 <type> <size be32>`` announce. Reply byte 3 ``0`` is success.
+- ``02 <type>`` poll, only when announce byte 3 is 1.
+- ``04 <type> <off be32> <len>`` read, max 0xFA. Data starts at byte 4.
+- ``05 <type> <off be32> <len> <data>`` write, max 0xF4. Success is 6 bytes,
   byte 3 ``0``.
 - ``15 00`` plus 38 zero bytes, only when a reply's byte 3 is 4.
 - ``10 FE`` enters transfer mode and resets USB. It is not sent when
   identity byte 5 is already ``0x7D``.
 
-Command bytes 0x05, 0x06, 0x38, 0x47, 0x48, and 0x7d are a different
-API and are not sent. Payload ``0x05`` under command ``0x65`` is the
-chunk write.
+Writes are strictly restricted to ``WRITABLE_FILE_TYPES = {0x01, 0x02}``.
+Firmware (``0x05``) and factory hardware blocks (``0x06``) are never written.
 """
 
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
+from typing import Protocol
 
-from .transport import PortReset, ScriptedTransport, SerialTransport, TransportError
+from .transport import PortReset, SerialTransport, TransportError
 
 WRITE_MAX = 0xF4
 READ_MAX = 0xFA
 FILE_TYPE = 0x01
+CONFIG_FILE_TYPE = 0x02
+WRITABLE_FILE_TYPES = frozenset({FILE_TYPE, CONFIG_FILE_TYPE})
 SCAN_LIMIT = 65536
+MAX_WRITE_BYTES = 262144
+
+
+class ExchangeTransport(Protocol):
+    def exchange(self, payload: bytes, timeout: float) -> bytes: ...
 
 
 class ProtocolError(Exception):
@@ -38,7 +49,7 @@ class AlreadyInTransfer(ProtocolError):
 
 
 class Client:
-    def __init__(self, transport: SerialTransport | ScriptedTransport) -> None:
+    def __init__(self, transport: ExchangeTransport) -> None:
         self.transport = transport
 
     def identity(self) -> dict[str, object]:
@@ -77,16 +88,89 @@ class Client:
         if len(reply) < 4 or reply[2] != 0x10 or reply[3] != 0x7D:
             raise ProtocolError(f"mode reply {reply.hex()}")
 
-    def read_exact(self, length: int) -> bytes:
+    def reset_plc(self) -> None:
+        """Send ResetPLC (0x0F 0x00) to reboot out of transfer mode back to normal mode."""
+        try:
+            reply = self._exchange(bytes((0x0F, 0x00)), timeout=2.0)
+        except PortReset:
+            return
+        if len(reply) < 4 or reply[2] != 0x0F or reply[3] != 0x00:
+            raise ProtocolError(f"reset reply {reply.hex()}")
+
+    def login(self, username: str = "", password: str = "") -> None:
+        """Authenticate a RUN-mode session via 0x65 0x15 0x00 (14B user + 24B pass)."""
+        u_bytes = username.encode("ascii")
+        p_bytes = password.encode("ascii")
+        if len(u_bytes) > 14 or len(p_bytes) > 24:
+            raise ProtocolError("username (max 14) or password (max 24) exceeds field size")
+        payload = bytes((0x15, 0x00)) + u_bytes.ljust(14, b"\x00") + p_bytes.ljust(24, b"\x00")
+        reply = self._exchange(payload, timeout=2.0)
+        if len(reply) != 6 or reply[2] != 0x15 or reply[3] != 0x00:
+            raise ProtocolError(f"login rejected: {reply.hex()}")
+
+    def read_run_file(
+        self,
+        file_type: int = FILE_TYPE,
+        *,
+        username: str = "",
+        password: str = "",
+    ) -> bytes:
+        """Read a CPU file in RUN mode (after 0x15 login) without entering transfer mode.
+
+        In RUN mode, ``0x04`` starts directly at the 32-byte preamble (without the
+        16-byte transfer-mode wrapper header). Returns the raw preamble + payload bytes.
+        """
+        if username or password:
+            self.login(username, password)
+        head = self.read_exact(32, file_type=file_type)
+        declared_len = int.from_bytes(head[8:12], "big")
+        hdr_len = int.from_bytes(head[12:16], "big")
+        total = (hdr_len if hdr_len else 16) + declared_len
+        if total < 32 or total > MAX_WRITE_BYTES:
+            raise ProtocolError(
+                f"RUN-mode file 0x{file_type:02X} declared total {total} is outside 32..{MAX_WRITE_BYTES}"
+            )
+        if total == 32:
+            return head
+        rest = bytearray()
+        offset = 32
+        while offset < total:
+            count = min(READ_MAX, total - offset)
+            rest.extend(self._read_chunk(offset, count, file_type))
+            offset += count
+        return head + bytes(rest)
+
+    def read_exact(self, length: int, file_type: int = FILE_TYPE) -> bytes:
         if length < 0:
             raise ProtocolError("length is negative")
         parts = bytearray()
         while len(parts) < length:
             count = min(READ_MAX, length - len(parts))
-            parts.extend(self._read_chunk(len(parts), count))
+            parts.extend(self._read_chunk(len(parts), count, file_type))
         return bytes(parts)
 
-    def read_scan(self) -> bytes:
+    def read_file(self, file_type: int = CONFIG_FILE_TYPE) -> bytes:
+        """Read a preamble-framed CPU file using its declared length."""
+        self.require_transfer()
+        head = self.read_exact(48, file_type=file_type)
+        declared_len = int.from_bytes(head[24:28], "big")
+        hdr_len = int.from_bytes(head[28:32], "big")
+        total = 16 + hdr_len + declared_len
+        if total < 48 or total > MAX_WRITE_BYTES:
+            raise ProtocolError(
+                f"file type 0x{file_type:02X} declared total {total} bytes is outside 48..{MAX_WRITE_BYTES}"
+            )
+        if total == 48:
+            return head
+        rest = bytearray()
+        offset = 48
+        while offset < total:
+            count = min(READ_MAX, total - offset)
+            rest.extend(self._read_chunk(offset, count, file_type))
+            offset += count
+        return head + bytes(rest)
+
+    def read_scan(self, file_type: int = FILE_TYPE) -> bytes:
         """Read until a chunk is padding. Trailing 0xFF bytes are dropped.
 
         A bare EOP survives that trim. An EOP stored with an FFFF operand
@@ -95,7 +179,7 @@ class Client:
         parts = bytearray()
         offset = 0
         while offset < SCAN_LIMIT:
-            chunk = self._read_chunk(offset, READ_MAX)
+            chunk = self._read_chunk(offset, READ_MAX, file_type)
             if not chunk or set(chunk) == {0xFF}:
                 break
             trimmed = chunk.rstrip(b"\xff")
@@ -105,24 +189,30 @@ class Client:
                 break
         return bytes(parts)
 
-    def write_image(self, image: bytes) -> bytes:
+    def write_image(self, image: bytes, file_type: int = FILE_TYPE) -> bytes:
         """Announce, write, and return the exact-length readback."""
-        if not image or len(image) > SCAN_LIMIT:
-            raise ProtocolError(f"image length {len(image)} is outside 1..{SCAN_LIMIT}")
+        if file_type not in WRITABLE_FILE_TYPES:
+            raise ProtocolError(
+                f"refusing to write file type 0x{file_type:02X}; "
+                "only type 0x01 (ladder) and type 0x02 (system config) may be written"
+            )
+        limit = SCAN_LIMIT if file_type == FILE_TYPE else MAX_WRITE_BYTES
+        if not image or len(image) > limit:
+            raise ProtocolError(f"image length {len(image)} is outside 1..{limit}")
         self.require_transfer()
-        self._announce(len(image))
+        self._announce(len(image), file_type)
         offset = 0
         while offset < len(image):
-            chunk = image[offset:offset + WRITE_MAX]
-            self._write_chunk(offset, chunk)
+            chunk = image[offset : offset + WRITE_MAX]
+            self._write_chunk(offset, chunk, file_type)
             offset += len(chunk)
-        readback = self.read_exact(len(image))
+        readback = self.read_exact(len(image), file_type=file_type)
         if readback != image:
             raise ProtocolError("readback does not match the image written")
         return readback
 
-    def _announce(self, size: int) -> None:
-        payload = bytes((0x03, FILE_TYPE)) + size.to_bytes(4, "big")
+    def _announce(self, size: int, file_type: int) -> None:
+        payload = bytes((0x03, file_type)) + size.to_bytes(4, "big")
         for _attempt in range(3):
             try:
                 reply = self._exchange(payload, timeout=6.0)
@@ -132,15 +222,15 @@ class Client:
             if status == 0:
                 return
             if status == 1:
-                self._poll()
+                self._poll(file_type)
                 return
             if status == 4:
                 self._account()
                 continue
         raise ProtocolError(f"announce of {size} bytes was not accepted")
 
-    def _poll(self) -> None:
-        payload = bytes((0x02, FILE_TYPE))
+    def _poll(self, file_type: int) -> None:
+        payload = bytes((0x02, file_type))
         for _attempt in range(15):
             reply = self._exchange(payload, timeout=2.0)
             status = reply[3] if len(reply) == 6 else -1
@@ -153,11 +243,11 @@ class Client:
                 break
         raise ProtocolError("announce stayed busy")
 
-    def _write_chunk(self, offset: int, data: bytes) -> None:
+    def _write_chunk(self, offset: int, data: bytes, file_type: int) -> None:
         if not 1 <= len(data) <= WRITE_MAX:
             raise ProtocolError(f"chunk length {len(data)} is outside 1..{WRITE_MAX}")
         payload = (
-            bytes((0x05, FILE_TYPE))
+            bytes((0x05, file_type))
             + offset.to_bytes(4, "big")
             + bytes((len(data),))
             + data
@@ -167,10 +257,10 @@ class Client:
             lambda reply: reply if len(reply) == 6 and reply[3] == 0 else None,
         )
 
-    def _read_chunk(self, offset: int, count: int) -> bytes:
+    def _read_chunk(self, offset: int, count: int, file_type: int) -> bytes:
         if not 1 <= count <= READ_MAX:
             raise ProtocolError(f"read length {count} is outside 1..{READ_MAX}")
-        payload = bytes((0x04, FILE_TYPE)) + offset.to_bytes(4, "big") + bytes((count,))
+        payload = bytes((0x04, file_type)) + offset.to_bytes(4, "big") + bytes((count,))
 
         def accept(reply: bytes) -> bytes | None:
             if len(reply) == count + 6 and reply[3] == count:
@@ -210,22 +300,24 @@ class Client:
             raise
 
 
-def wait_for_transfer(path: str, seconds: float = 15.0) -> dict[str, object]:
+def wait_for_transfer(
+    path: str,
+    seconds: float = 15.0,
+    transport_factory: Callable[[], object] | None = None,
+) -> dict[str, object]:
     """Reopen after mode FE until identity byte 5 is 0x7D."""
     deadline = time.monotonic() + seconds
     last: object = "port did not return"
     while time.monotonic() < deadline:
         time.sleep(0.4)
         try:
-            with SerialTransport(path) as transport:
+            ctx = transport_factory() if transport_factory is not None else SerialTransport(path)
+            with ctx as transport:  # type: ignore[attr-defined]
                 ident = Client(transport).identity()
-        except (OSError, ProtocolError, TimeoutError) as exc:
+        except (OSError, ProtocolError, TransportError, TimeoutError) as exc:
             last = str(exc)
             continue
         if ident["transfer"]:
             return ident
         last = f"identity byte 5 is 0x{ident['mode']:02X}"
-    raise ProtocolError(f"USB port did not return in transfer mode: {last}")
-
-
-
+    raise ProtocolError(f"port did not return in transfer mode: {last}")

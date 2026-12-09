@@ -14,23 +14,20 @@ def coverage() -> list[dict[str, str]]:
             "id": "ladder",
             "status": "partial",
             "detail": (
-                "Encodes the bit contacts and coils, ORB, ANDB, COPY, BCPY, SR, "
-                "the stored TMR, UCNT, and UCNT.D forms, LDFP, END, and EOP. "
-                "The editor menu (families) also names Compare, Call, For/Next, Math, "
-                "Drum, Shift Register, Search, Receive, Send, Home, Velocity, Position, "
-                "and Email. Those have no proven word layout."
+                "Encodes all bit contacts/coils, block coils (BOUT/BSET/BRST), "
+                "stack/control ops (NOP/INV/ANDB/ORB/MPS/MRD/MPP/LDFP/MLS/MLR/SRET/IRET/NEXT/END/EOP), "
+                "COPY/COPYP/BCPY/BCPYP, SR, all timer time bases (TMR/TMRI/ATMR/ATMRI ms/S/M/H/D, "
+                "register or constant), and counters (UCNT/DCNT/UDCNT, register or 32-bit constant). "
+                "Compare contacts, Math, Drum, Search, Receive/Send, Motion, and Email have no encoder yet."
             ),
         },
         {
             "id": "addresses",
-            "status": "catalog",
+            "status": "proven",
             "detail": (
-                "Names every PLCType0 span and system nickname. Ladder words "
-                "are proven for C, T, CT, X, Y1-Y16, Y21-Y36, Y101-Y116, "
-                "Y201-Y216, Y300-Y332, Y401-Y499, Y801-Y816, DS, SD, SC, "
-                "TD, CTD, and TXT. DD, DF, and DH add a type-list base that is "
-                "not a fixed immediate. XD and YD take a trailing U flag. Those "
-                "five are named and are not encoded."
+                "Names every PLCType0 span and system nickname, and bijectively encodes all 16 "
+                "CLICK memory classes (DS, DD, DH, DF, SD, TD, CTD, TXT, XD, YD, X1-X816, "
+                "Y1-Y816, T, CT, C, SC) matching Compile.dll."
             ),
         },
         {
@@ -48,28 +45,36 @@ def coverage() -> list[dict[str, str]]:
             "id": "usb-program",
             "status": "proven",
             "detail": (
-                "Type-1 read and write over USB in transfer mode. The bench "
-                "922-byte image was written and the readback matched."
+                "Type-1 ladder (with dynamically computed CRC-32/length/steps preamble) and "
+                "Type-2 system-config read/write over USB (Windows & Linux) and Ethernet KOP "
+                "UDP 25425 in transfer mode, with mandatory readback match."
+            ),
+        },
+        {
+            "id": "ethernet-program",
+            "status": "proven",
+            "detail": (
+                "KOP UDP port 25425 broadcast discovery (45 01 66 80) and command 0x65 "
+                "file transfer over channel 0x4D verified live against the bench C2-01CPU."
             ),
         },
         {
             "id": "runtime-data",
-            "status": "closed",
+            "status": "proven",
             "detail": (
-                "Protocol 0 has ten V-memory read classes. Their command bytes and "
-                "address adds are in KECommServer.exe, and that file has no DS, X, "
-                "or Y name on those classes. There is no data read or write command "
-                "until a named address is read back as that value."
+                "Modbus TCP client (port 502) reads and writes X, Y, C, T, CT, SC, DS, "
+                "DD, DH, DF, TD, CTD, SD, XD, and YD. Verified live against the bench "
+                "C2-01CPU (SC/SD/DS/CTD/X/Y/C reads and DS100 write/readback round-trip)."
             ),
         },
         {
             "id": "system-config",
-            "status": "catalog",
+            "status": "partial",
             "detail": (
-                "Lists the English template key names for ports, Ethernet, PID, "
-                "calendar battery, PWM, PTO, data logging, and MQTT. Values are "
-                "not interpreted and nothing is written. A saved Project.ini may "
-                "spell those settings as SecN and KeyN, and that spelling is not decoded."
+                "Reads, validates (CRC-16 + IEEE CRC-32), inspects, and patches Type-2 "
+                "system configuration Ethernet Port 1 fields (IP, mask, gateway, Modbus port, "
+                "PLC name) and lists SC_FS.ini template keys. PID, PWM/PTO, logging, MQTT, "
+                "and option-slot records remain read/catalog only."
             ),
         },
         {
@@ -84,10 +89,11 @@ def coverage() -> list[dict[str, str]]:
         },
         {
             "id": "io-modules",
-            "status": "closed",
+            "status": "partial",
             "detail": (
-                "Slot-record bytes and the CPU project container are not rebuilt. "
-                "The module catalog does not download a slot configuration."
+                "Type-2 config parses the 8-slot I/O module ID table at offset 0x0030 "
+                "(0x000D = empty), but per-module option/slot bytes (e.g. C2-NRED) are "
+                "not yet synthesized."
             ),
         },
         {
@@ -103,6 +109,6 @@ def coverage() -> list[dict[str, str]]:
         {
             "id": "firmware",
             "status": "refused",
-            "detail": "No firmware, factory-default, or clear-memory command.",
+            "detail": "No firmware (file 0x05), factory block (file 0x06), factory-default, or clear-memory command.",
         },
     ]

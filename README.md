@@ -1,6 +1,6 @@
 # clickPlusPlus
 
-Author AutomationDirect CLICK C2 ladder and download it over USB. The command is `clickplusplus`. It encodes the mnemonic image this CPU stores and writes that type-1 file. It does not open the CLICK GUI, decrypt a `.ckp`, or edit `Machine1.ckp`.
+Author AutomationDirect CLICK C2 ladder and system Ethernet settings and download them over USB or Ethernet without third-party packages. The command is `clickplusplus`. It encodes the type-1 mnemonic image (with dynamically computed CRC-32, byte length, and step count), parses/patches type-2 system configs, discovers C2 CPUs and C2-NRED option modules over KOP UDP 25425, and reads/writes runtime memory over Modbus TCP 502. It does not open the CLICK GUI, decrypt a `.ckp`, or edit `Machine1.ckp`.
 
 ```bash
 ./bin/clickplusplus check examples/end.ladder --json
@@ -19,8 +19,9 @@ SET C320
 COPY Y313 C313
 
 TMR T1 250
-UCNT CT1 400
+UCNT CT1 DS401
 UCNT.D CT2 32000
+BOUT.Y Y1 Y8
 ORB
 LDFP
 END
@@ -40,7 +41,7 @@ clickplusplus project import-addresses pump Address.csv
 clickplusplus project check pump --json
 ```
 
-`DS`, `SD`, `SC`, `TD`, `CTD`, and `TXT` encode to ladder address words. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded. `clickplusplus setup` lists the English software-setup template key names, including PID, PWM, and PTO. Those names are not written, and a `SecN` / `KeyN` project file is not decoded. Runtime data reads are not wired. Firmware and `.ckp` files stay out of this tool.
+All 16 CLICK memory classes (`DS`, `DD`, `DH`, `DF`, `SD`, `SC`, `TD`, `CTD`, `TXT`, `XD`, `YD`, `X`, `Y`, `T`, `CT`, `C`) bijectively encode to ladder address words matching CLICK 3.92 `Compile.dll`. `clickplusplus setup` lists the English software-setup template key names. `clickplusplus config` reads, inspects, patches Ethernet Port 1 settings (recomputing IEEE CRC-32), and writes validated type-2 system configs. `clickplusplus modbus` reads and writes runtime PLC memory over Modbus TCP port 502. Firmware (`0x05`), factory hardware blocks (`0x06`), and `.ckp` files stay out of this tool.
 
 `clickplusplus modules` lists the six C2 CPUs and the C2 option modules from the CLICK 3.92 module table. A project can record that hardware. The record stays in the project directory.
 
@@ -64,26 +65,38 @@ JSON input is `{"rungs": [[{"mnemonic": "LD", "operand": "C1"}]]}`.
 
 ## Addresses
 
-`C1`–`C2000`, `T1`–`T500`, `CT1`–`CT250`, `X69`–`X1187`, `X1320`–`X2000`, `Y1`–`Y16`, `Y21`–`Y36`, `Y101`–`Y116`, `Y201`–`Y216`, `Y300`–`Y332`, `Y401`–`Y499`, and `Y801`–`Y816`. `Y1` is word `0xC400`, so `Y2` is `0xC401`, `Y5` is `0xC404`, and `Y6` is `0xC405`. `DS1`–`DS4500` is `n-1`. `SD1`–`SD1000` is `0x5000+n-1`. `SC1`–`SC1000` is `0xF000+n-1`. `TD1`–`TD500` is `0x6000+n-1`. `CTD1`–`CTD250` is `0x6800+2*(n-1)`. `TXT1`–`TXT1000` is `0x7000+n-1`. Other X and Y numbers alias a coil or do not match this CPU's address words, and the encoder rejects them. `DD`, `DF`, `DH`, `XD`, and `YD` are named and are not encoded.
+- `DS1`–`DS4500`: `n - 1` (`0x0000`–`0x1193`)
+- `DD1`–`DD1000`: `4500 + 2 * (n - 1)` (`0x1194`–`0x1962`)
+- `DH1`–`DH500`: `6500 + (n - 1)` (`0x1964`–`0x1B57`)
+- `DF1`–`DF500`: `7000 + 2 * (n - 1)` (`0x1B58`–`0x1F3E`)
+- `SD1`–`SD1000`: `0x5000 + (n - 1)`; `TD1`–`TD500`: `0x6000 + (n - 1)`; `CTD1`–`CTD250`: `0x6800 + 2 * (n - 1)`; `TXT1`–`TXT1000`: `0x7000 + (n - 1)`
+- `XD0`–`XD8u`: `0x7C00 + 2 * slot + u`; `YD0`–`YD8u`: `0x7C40 + 2 * slot + u`
+- `X` and `Y` slot banks (`1`–`16`, `21`–`36`, `101`–`116`…`801`–`816`): `base + (k // 100) * 32 + (k % 100)` (`base = 0xC000` for `X`, `0xC400` for `Y`, `k = n - 1`, `k -= 4` for `20 <= k <= 35`)
+- `T1`–`T500`: `0xC800 + (n - 1)`; `CT1`–`CT250`: `0xCC00 + (n - 1)`; `C1`–`C2000`: `0xD000 | (n - 1)`; `SC1`–`SC1000`: `0xF000 + (n - 1)`
 
-`TMR` is stored as opcode `0x0051` (the compiler table's TMR word is `0x0050`). `UCNT` is `0x0080`. `UCNT.D` is `0x0081`. `SR start end` is opcode `0x00B0`, the start address, `FFFF`, and the end address.
+Timers (`TMR`/`TMRI`/`ATMR`/`ATMRI` × ms/`.S`/`.M`/`.H`/`.D`) and counters (`UCNT`/`DCNT`/`UDCNT`) use the even opcode for register setpoints (e.g., `UCNT CT1 DS401` → `0x0080`) and the odd opcode (`| 1`) for constant presets (e.g., `TMR T1 250` → `0x0051`, `UCNT.D CT2 32000` → `0x0081`). Block coils (`BOUT`/`BSET`/`BRST` + `.Y`/`P`) and `SR` encode as `[opcode, start, 0xFFFF, end]`. Compare contacts, math, drum, search, send/receive, motion, and email are not encoded yet.
 
-Compare contacts, block coils, math, drum, and the other timer time bases are not encoded. This CPU's program does not use them.
+## USB & Ethernet
 
-## USB
-
-Default port `/dev/ttyACM0` on Linux; on Windows pass `--port COM3` (use `clickplusplus ports --json` to list detected ports, and `.\bin\clickplusplus` to run from a checkout). 38400 8O1, station 1. One process may own the port; close CLICK Programming Software before opening the port.
+Default port `/dev/ttyACM0` on Linux; on Windows pass `--port COM4` (use `.\bin\clickplusplus ports --json` to list detected ports). For Ethernet KOP UDP `25425`, pass `--host <IP>` instead of `--port`. Close CLICK Programming Software before opening a USB COM port.
 
 | Command | Effect |
 | --- | --- |
-| `ports --json` | List available USB serial ports (`COMx` on Windows, `/dev/ttyACM*` / `/dev/ttyUSB*` on Linux). |
-| `identity --json` | Read identity. Byte 5 `0x7D` means transfer mode. |
-| `read --out cpu.bin --json` | Read the type-1 file. |
-| `write program.ladder --commit --json` | Download and require the readback to match. |
-| `transfer --commit --json` | Enter transfer mode. Sends nothing when byte 5 is already `0x7D`. |
+| `ports --json` | List available USB serial ports. |
+| `discover --json` | Broadcast KOP UDP 25425 discovery for C2 CPUs and C2-NRED option modules. |
+| `slots --host IP --json` | Read live installed option-slot modules in RUN mode (`0x43 0x0C30`). |
+| `identity [--port COM4 \| --host IP] --json` | Read 46-byte CPU identity. Byte 5 `0x7D` means transfer mode. |
+| `read --out cpu.bin [--user U --password P] --json` | Read the type-1 file (in transfer mode, or in RUN mode with `--user`/`--password`). |
+| `write program.ladder --commit --json` | Download ladder (preserving the CPU's 16-byte flash bank header) and require exact readback match. |
+| `transfer --commit --json` | Enter transfer mode (`0x10 0xFE`). Sends nothing when byte 5 is already `0x7D`. |
+| `reset --commit --json` | Reboot out of transfer mode back to normal RUN/STOP mode (`0x0F 0x00`). |
+| `config read/inspect/set-ethernet/write` | Read, inspect, patch Ethernet Port 1 settings, or write validated type-2 system configs (`--commit`). |
+| `modbus read/write --host IP ADDR` | Read or write (`--commit`) runtime PLC memory over Modbus TCP port 502. |
 
-`transfer` resets the USB link when it does send. File read and write on this CPU answered in transfer mode. There is no firmware, factory-default, or clear-memory command.
+`transfer` resets the USB link when it sends. Writes are hard-restricted to file types `0x01` (ladder) and `0x02` (system config); there is no firmware (`0x05`), factory block (`0x06`), factory-default, or clear-memory command.
 
 ## What was checked
 
-`examples/bench.ladder` is the program read off the bench C2-CPU. `type1_image` of that ladder is the 922-byte file the CPU stored (sha256 `763ef4514a3d529704549ae802834d14f8c47556c94b0d97a0d93f54228e7c84`). On 2026-11-25 that image was written back and the readback matched. `examples/machine1.ladder` reproduces the Machine1 mnemonic compile, including the C321 to C322 edit. `unittest` covers the encoder, the frame bytes, and a scripted download. It does not open the serial port.
+- `examples/bench.ladder`: reproduces the 922-byte bench `C2-01CPU` type-1 image (`sha256` `763ef4514a3d529704549ae802834d14f8c47556c94b0d97a0d93f54228e7c84`, CRC-32 `0xE284459D`), live-verified for read/write over both Windows USB (`COM4`) and Ethernet KOP UDP 25425.
+- `examples/machine1_prod.ladder`: captured read-only in RUN mode from a production `C2-01CPU-2` (Slot 1 `C2-14D1`, Slot 2 `C2-NRED`), re-encoded bit-for-bit (`CRC-32` `0xB2D8DAC7`, 924-byte Type-1 `sha256` `27cea7d80fdcbed084f8cabb2542a6c1f7d4a488ee6d2ca412791314b076bb50`), live-verified for write + readback + `reset` + dynamic-preamble modified write (`0x872C4403`) + exact restore on 2026-12-09.
+- `unittest` (54 tests) and `mypy src` (0 errors) cover the encoder, dynamic preamble, type-2 config, KOP Ethernet, Modbus TCP, Win32 serial backend, and scripted downloads offline.

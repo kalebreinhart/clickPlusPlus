@@ -35,8 +35,8 @@ class SetupTests(unittest.TestCase):
         payload = json.loads(buffer.getvalue())
         self.assertEqual(payload["keys"][0], "BatteryInstall")
         areas = {row["id"]: row["status"] for row in coverage()}
-        self.assertEqual(areas["system-config"], "catalog")
-        self.assertEqual(areas["runtime-data"], "closed")
+        self.assertEqual(areas["system-config"], "partial")
+        self.assertEqual(areas["runtime-data"], "proven")
 
 
 if __name__ == "__main__":

@@ -14,29 +14,53 @@ from pathlib import Path
 
 from . import __version__
 from .catalog import CatalogError, describe, memories, ranges, system_names
-from .client import AlreadyInTransfer, Client, ProtocolError, wait_for_transfer
+from .client import (
+    CONFIG_FILE_TYPE,
+    AlreadyInTransfer,
+    Client,
+    ProtocolError,
+    wait_for_transfer,
+)
+from .config import (
+    CONFIG_HEADER_KIND,
+    ConfigError,
+    parse_config,
+    patch_ethernet,
+    validate_config,
+)
+from .crc import crc16
 from .coverage import coverage
-from .image import ImageError, decode_image, require_type1, type1_image
+from .ethernet import (
+    KOP_PORT,
+    MODBUS_TCP_PORT,
+    EthernetError,
+    KopEthernetTransport,
+    ModbusError,
+    ModbusTcpClient,
+    discover_plcs,
+    read_option_slots,
+)
+from .image import ImageError, decode_image, require_type1, type1_header, type1_image
 from .ladder import LadderError, format_ladder, instruction_count, load_ladder
 from .menu import MenuError, families
 from .mnemonic import MnemonicError, encode_words, instruction_catalog
 from .modules import ModuleError, find_module, list_modules
 from .programs import bench_rungs, end_rungs, machine1_rungs
-from .setup import SetupError, setup_keys
 from .project import (
     ProjectError,
     clear_slot,
+    import_addresses,
     init_project,
     load_project,
     missing_addresses,
     project_image,
     remove_address,
     resolved_rungs,
-    import_addresses,
     set_address,
     set_cpu,
     set_slot,
 )
+from .setup import SetupError, setup_keys
 from .transport import SerialTransport, TransportError, default_port, list_ports
 
 REFUSED = 2
@@ -97,23 +121,105 @@ def main(argv: list[str] | None = None) -> int:
     port_parent.add_argument(
         "--port",
         default=default_port(),
-        help="serial port (default /dev/ttyACM0 on Linux; e.g. COM3 on Windows)",
+        help="serial port (default /dev/ttyACM0 on Linux; e.g. COM4 on Windows)",
+    )
+    port_parent.add_argument(
+        "--host",
+        default="",
+        help="PLC IPv4 address for KOP UDP 25425 Ethernet transport (overrides --port)",
+    )
+    port_parent.add_argument(
+        "--bind",
+        default="",
+        help="local interface IPv4 to bind when using --host",
+    )
+    port_parent.add_argument(
+        "--kop-port",
+        type=int,
+        default=KOP_PORT,
+        help=f"KOP UDP port (default {KOP_PORT})",
     )
 
     ports_p = sub.add_parser("ports", parents=[common], help="list available USB serial ports")
     ports_p.set_defaults(func=cmd_ports)
 
+    discover_p = sub.add_parser(
+        "discover", parents=[common], help="discover CLICK PLUS PLCs on Ethernet (KOP UDP 25425)",
+    )
+    discover_p.add_argument("--bind", default="", help="local interface IPv4 to bind")
+    discover_p.add_argument("--timeout", type=float, default=1.5)
+    discover_p.set_defaults(func=cmd_discover)
+
+    config_p = sub.add_parser("config", parents=[common], help="read, inspect, patch, or write type-2 system config")
+    config_sub = config_p.add_subparsers(dest="config_cmd", required=True)
+    cfg_read = config_sub.add_parser("read", parents=[common, port_parent], help="read type-2 system config from CPU")
+    cfg_read.add_argument("--out", type=Path, required=True)
+    cfg_read.add_argument("--user", default="", help="CPU username for RUN-mode read (no transfer mode)")
+    cfg_read.add_argument("--password", default="", help="CPU password for RUN-mode read")
+    cfg_read.set_defaults(func=cmd_config_read)
+    cfg_inspect = config_sub.add_parser("inspect", parents=[common], help="inspect a type-2 config file")
+    cfg_inspect.add_argument("image", type=Path)
+    cfg_inspect.set_defaults(func=cmd_config_inspect)
+    cfg_eth = config_sub.add_parser("set-ethernet", parents=[common], help="patch Ethernet settings in a type-2 config file")
+    cfg_eth.add_argument("image", type=Path)
+    cfg_eth.add_argument("--out", type=Path, required=True)
+    cfg_eth.add_argument("--ip")
+    cfg_eth.add_argument("--mask")
+    cfg_eth.add_argument("--gateway")
+    cfg_eth.add_argument("--modbus-port", type=int)
+    cfg_eth.add_argument("--name")
+    cfg_eth.set_defaults(func=cmd_config_set_ethernet)
+    cfg_write = config_sub.add_parser("write", parents=[common, port_parent], help="write a validated type-2 config to CPU")
+    cfg_write.add_argument("image", type=Path)
+    cfg_write.add_argument("--commit", action="store_true", help="actually write the CPU")
+    cfg_write.set_defaults(func=cmd_config_write)
+
+    modbus_p = sub.add_parser("modbus", parents=[common], help="read or write runtime PLC addresses over Modbus TCP")
+    modbus_sub = modbus_p.add_subparsers(dest="modbus_cmd", required=True)
+    mb_read = modbus_sub.add_parser("read", parents=[common], help="read runtime values over Modbus TCP")
+    mb_read.add_argument("--host", required=True, help="PLC IPv4 address")
+    mb_read.add_argument("--tcp-port", type=int, default=MODBUS_TCP_PORT)
+    mb_read.add_argument("--unit", type=int, default=1)
+    mb_read.add_argument("address", help="CLICK address (e.g. C301, DS401, X201, CTD1)")
+    mb_read.add_argument("--count", type=int, default=1)
+    mb_read.set_defaults(func=cmd_modbus_read)
+    mb_write = modbus_sub.add_parser("write", parents=[common], help="write runtime values over Modbus TCP")
+    mb_write.add_argument("--host", required=True, help="PLC IPv4 address")
+    mb_write.add_argument("--tcp-port", type=int, default=MODBUS_TCP_PORT)
+    mb_write.add_argument("--unit", type=int, default=1)
+    mb_write.add_argument("address", help="CLICK address (e.g. C301, DS401)")
+    mb_write.add_argument("values", nargs="+", help="value(s) to write")
+    mb_write.add_argument("--commit", action="store_true", help="actually write the PLC")
+    mb_write.set_defaults(func=cmd_modbus_write)
+
     ident_p = sub.add_parser("identity", parents=[common, port_parent], help="read CPU identity")
     ident_p.set_defaults(func=cmd_identity)
+
+    slots_p = sub.add_parser(
+        "slots",
+        parents=[common],
+        help="read live installed option-slot modules in RUN mode over Ethernet (0x43 0x0C30)",
+    )
+    slots_p.add_argument("--host", required=True, help="PLC IPv4 address")
+    slots_p.add_argument("--bind", default="")
+    slots_p.add_argument("--kop-port", type=int, default=KOP_PORT)
+    slots_p.set_defaults(func=cmd_slots)
 
     read_p = sub.add_parser("read", parents=[common, port_parent], help="read the type-1 file")
     read_p.add_argument("--out", type=Path)
     read_p.add_argument("--length", type=int, help="exact byte count; default scans until padding")
+    read_p.add_argument("--user", default="", help="CPU username for RUN-mode read (no transfer mode)")
+    read_p.add_argument("--password", default="", help="CPU password for RUN-mode read")
     read_p.set_defaults(func=cmd_read)
 
     write_p = sub.add_parser("write", parents=[common, port_parent], help="download a ladder or a type-1 image")
     write_p.add_argument("ladder", nargs="?")
     write_p.add_argument("--image", type=Path, help="type-1 file to send unchanged")
+    write_p.add_argument(
+        "--header-hex",
+        default="",
+        help="4-byte flash header prefix in hex (e.g. 00000400); default preserves the CPU's existing header",
+    )
     write_p.add_argument("--commit", action="store_true", help="actually write the CPU")
     write_p.set_defaults(func=cmd_write)
 
@@ -124,6 +230,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     transfer_p.add_argument("--commit", action="store_true", help="allow the USB reset")
     transfer_p.set_defaults(func=cmd_transfer)
+
+    reset_p = sub.add_parser(
+        "reset",
+        parents=[common, port_parent],
+        help="reboot the PLC out of transfer mode back to normal RUN/STOP mode (0x0F 0x00)",
+    )
+    reset_p.add_argument("--commit", action="store_true", help="allow the PLC reboot")
+    reset_p.set_defaults(func=cmd_reset)
 
     map_p = sub.add_parser("addresses", parents=[common], help="list memory spans from the CLICK map")
     map_p.add_argument("--memory", choices=memories())
@@ -199,6 +313,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         MnemonicError, ImageError, LadderError, ProtocolError, TransportError,
         TimeoutError, ProjectError, CatalogError, ModuleError, MenuError, SetupError,
+        ConfigError, EthernetError, ModbusError,
     ) as exc:
         return fail(args, str(exc))
     except BrokenPipeError:
@@ -439,18 +554,35 @@ def cmd_project_encode(args: argparse.Namespace) -> int:
     return ok(args, "project-encode", payload, text)
 
 
+def _open_transport(args: argparse.Namespace):
+    if getattr(args, "host", ""):
+        return KopEthernetTransport(
+            args.host,
+            port=getattr(args, "kop_port", KOP_PORT),
+            bind_ip=getattr(args, "bind", ""),
+        )
+    return SerialTransport(args.port)
+
+
+def _target_label(args: argparse.Namespace) -> str:
+    if getattr(args, "host", ""):
+        return f"{args.host}:{getattr(args, 'kop_port', KOP_PORT)}"
+    return str(args.port)
+
+
 def cmd_project_write(args: argparse.Namespace) -> int:
     image = project_image(args.directory)
+    target = _target_label(args)
     summary = {
-        "port": args.port,
+        "port": target,
         "bytes": len(image),
         "sha256": _sha(image),
         "instructions": instruction_count(resolved_rungs(args.directory)),
     }
     if not args.commit:
         summary["error"] = "refusing to write the CPU without --commit"
-        return finish(args, "project-write", summary, False, REFUSED, summary["error"])
-    with SerialTransport(args.port) as transport:
+        return finish(args, "project-write", summary, False, REFUSED, str(summary["error"]))
+    with _open_transport(args) as transport:
         Client(transport).write_image(image)
     summary["match"] = True
     return ok(args, "project-write", summary, f"wrote {len(image)} bytes, readback matched")
@@ -477,30 +609,181 @@ def cmd_ports(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_discover(args: argparse.Namespace) -> int:
+    rows = discover_plcs(timeout=args.timeout, bind_ip=args.bind)
+    if args.json:
+        return ok(args, "discover", {"plcs": rows, "count": len(rows)})
+    for row in rows:
+        print(f"{row['kind']:<7} {row['ip']:<16} {row['mac']}  {row['cpu_name']:<12} {row['name']}")
+    return 0
+
+
+def cmd_slots(args: argparse.Namespace) -> int:
+    rows = read_option_slots(args.host, port=args.kop_port, bind_ip=args.bind)
+    if args.json:
+        return ok(args, "slots", {"host": args.host, "slots": rows, "count": len(rows)})
+    for row in rows:
+        fw = f" fw {row['firmware']}" if "firmware" in row else ""
+        print(f"slot {row['slot']}: {row['module']:<12} in={row['inputs']} out={row['outputs']}{fw}")
+    return 0
+
+
+def _config_header() -> bytes:
+    head = CONFIG_HEADER_KIND + bytes(10)
+    return head + crc16(head).to_bytes(2, "little")
+
+
+def cmd_config_read(args: argparse.Namespace) -> int:
+    with _open_transport(args) as transport:
+        client = Client(transport)
+        if args.user or args.password:
+            image = _config_header() + client.read_run_file(
+                CONFIG_FILE_TYPE, username=args.user, password=args.password,
+            )
+        else:
+            image = client.read_file(CONFIG_FILE_TYPE)
+    _write_bytes(args.out, image)
+    parsed = parse_config(image)
+    payload = {
+        "port": _target_label(args),
+        "path": str(args.out),
+        "sha256": _sha(image),
+        "config": parsed,
+    }
+    eth = parsed["ethernet"]
+    assert isinstance(eth, dict)
+    text = f"read {len(image)} bytes ({eth['ip']} {eth['plc_name']}) -> {args.out}"
+    return ok(args, "config-read", payload, text)
+
+
+def cmd_config_inspect(args: argparse.Namespace) -> int:
+    image = Path(args.image).read_bytes()
+    parsed = parse_config(image)
+    if args.json:
+        return ok(args, "config-inspect", {"path": str(args.image), "sha256": _sha(image), "config": parsed})
+    eth = parsed["ethernet"]
+    assert isinstance(eth, dict)
+    print(f"{parsed['cpu_name']}  v{parsed['version']}  {parsed['bytes']} bytes  CRC32 {parsed['crc32']} (valid={parsed['crc32_valid']})")
+    print(f"Ethernet: {eth['ip']} / {eth['subnet_mask']}  gw {eth['gateway']}  modbus:{eth['modbus_port']}  name={eth['plc_name']}")
+    return 0
+
+
+def cmd_config_set_ethernet(args: argparse.Namespace) -> int:
+    image = Path(args.image).read_bytes()
+    updated = patch_ethernet(
+        image,
+        ip=args.ip,
+        subnet_mask=args.mask,
+        gateway=args.gateway,
+        modbus_port=args.modbus_port,
+        plc_name=args.name,
+    )
+    _write_bytes(args.out, updated)
+    parsed = parse_config(updated)
+    eth = parsed["ethernet"]
+    assert isinstance(eth, dict)
+    return ok(
+        args,
+        "config-set-ethernet",
+        {"path": str(args.out), "sha256": _sha(updated), "config": parsed},
+        f"wrote {args.out} ({eth['ip']} / {eth['subnet_mask']} name={eth['plc_name']} CRC32={parsed['crc32']})",
+    )
+
+
+def cmd_config_write(args: argparse.Namespace) -> int:
+    image = Path(args.image).read_bytes()
+    validate_config(image)
+    parsed = parse_config(image)
+    if not parsed["crc32_valid"]:
+        raise ConfigError("refusing to write type-2 config with invalid CRC-32")
+    summary: dict[str, object] = {
+        "port": _target_label(args),
+        "bytes": len(image),
+        "sha256": _sha(image),
+        "crc32": parsed["crc32"],
+    }
+    if not args.commit:
+        summary["error"] = "refusing to write type-2 config to the CPU without --commit"
+        return finish(args, "config-write", summary, False, REFUSED, str(summary["error"]))
+    with _open_transport(args) as transport:
+        Client(transport).write_image(image, file_type=CONFIG_FILE_TYPE)
+    summary["match"] = True
+    return ok(args, "config-write", summary, f"wrote {len(image)} bytes type-2 config, readback matched")
+
+
+def _parse_modbus_value(raw: str) -> int | float | bool:
+    low = raw.lower()
+    if low in ("true", "on"):
+        return True
+    if low in ("false", "off"):
+        return False
+    if low.startswith("0x"):
+        return int(low, 16)
+    if "." in raw:
+        return float(raw)
+    return int(raw)
+
+
+def cmd_modbus_read(args: argparse.Namespace) -> int:
+    with ModbusTcpClient(args.host, port=args.tcp_port, unit=args.unit) as mb:
+        values = mb.read(args.address, count=args.count)
+    payload = {
+        "host": args.host,
+        "port": args.tcp_port,
+        "address": args.address,
+        "count": args.count,
+        "values": values,
+    }
+    return ok(args, "modbus-read", payload, f"{args.address}: {values}")
+
+
+def cmd_modbus_write(args: argparse.Namespace) -> int:
+    parsed_vals = [_parse_modbus_value(v) for v in args.values]
+    summary: dict[str, object] = {
+        "host": args.host,
+        "port": args.tcp_port,
+        "address": args.address,
+        "values": parsed_vals,
+    }
+    if not args.commit:
+        summary["error"] = "refusing to write PLC runtime memory without --commit"
+        return finish(args, "modbus-write", summary, False, REFUSED, str(summary["error"]))
+    with ModbusTcpClient(args.host, port=args.tcp_port, unit=args.unit) as mb:
+        mb.write(args.address, parsed_vals)
+    return ok(args, "modbus-write", summary, f"wrote {args.address} = {parsed_vals}")
+
+
 def cmd_identity(args: argparse.Namespace) -> int:
-    with SerialTransport(args.port) as transport:
+    target = _target_label(args)
+    with _open_transport(args) as transport:
         ident = Client(transport).identity()
-    ident["port"] = args.port
+    ident["port"] = target
     mode = ident["mode"]
     text = (
-        f"{args.port} type 0x{ident['type_byte']:02X} "
+        f"{target} type 0x{ident['type_byte']:02X} "
         f"byte5 0x{mode:02X} transfer {ident['transfer']}"
     )
     return ok(args, "identity", ident, text)
 
 
 def cmd_read(args: argparse.Namespace) -> int:
-    with SerialTransport(args.port) as transport:
+    target = _target_label(args)
+    with _open_transport(args) as transport:
         client = Client(transport)
-        client.require_transfer()
-        if args.length is None:
-            image = client.read_scan()
+        if args.user or args.password:
+            image = type1_header() + client.read_run_file(
+                username=args.user, password=args.password,
+            )
         else:
-            image = client.read_exact(args.length)
+            client.require_transfer()
+            if args.length is None:
+                image = client.read_scan()
+            else:
+                image = client.read_exact(args.length)
     if args.out:
         _write_bytes(args.out, image)
     payload = {
-        "port": args.port,
+        "port": target,
         "bytes": len(image),
         "sha256": _sha(image),
         "path": str(args.out) if args.out else "",
@@ -530,19 +813,30 @@ def cmd_write(args: argparse.Namespace) -> int:
             instructions = None
     else:
         rungs = load_ladder(args.ladder)
-        image = type1_image(rungs)
+        hdr_kind = bytes.fromhex(args.header_hex) if args.header_hex else None
+        image = type1_image(rungs, hdr_kind) if hdr_kind is not None else type1_image(rungs)
         instructions = instruction_count(rungs)
+    target = _target_label(args)
     summary = {
-        "port": args.port,
+        "port": target,
         "bytes": len(image),
         "sha256": _sha(image),
         "instructions": instructions,
     }
     if not args.commit:
         summary["error"] = "refusing to write the CPU without --commit"
-        return finish(args, "write", summary, False, REFUSED, summary["error"])
-    with SerialTransport(args.port) as transport:
-        Client(transport).write_image(image)
+        return finish(args, "write", summary, False, REFUSED, str(summary["error"]))
+    with _open_transport(args) as transport:
+        client = Client(transport)
+        # When authoring from ladder without explicit --header-hex, preserve the CPU's
+        # existing valid 16-byte flash bank header (e.g. 00000400 on C2-01CPU-2).
+        if not args.image and not args.header_hex:
+            client.require_transfer()
+            existing_hdr = client.read_exact(16)
+            if int.from_bytes(existing_hdr[14:16], "little") == crc16(existing_hdr[:14]):
+                image = existing_hdr + image[16:]
+                summary["sha256"] = _sha(image)
+        client.write_image(image)
     summary["match"] = True
     return ok(args, "write", summary, f"wrote {len(image)} bytes, readback matched")
 
@@ -552,7 +846,7 @@ def cmd_transfer(args: argparse.Namespace) -> int:
         return fail(args, "refusing to enter transfer mode without --commit", REFUSED)
     sent = True
     ident: dict[str, object] | None = None
-    with SerialTransport(args.port) as transport:
+    with _open_transport(args) as transport:
         client = Client(transport)
         try:
             client.enter_transfer()
@@ -560,16 +854,24 @@ def cmd_transfer(args: argparse.Namespace) -> int:
             sent = False
             ident = client.identity()
     if sent:
-        ident = wait_for_transfer(args.port)
+        ident = wait_for_transfer(args.port, transport_factory=lambda: _open_transport(args))
     assert ident is not None
     payload = {
-        "port": args.port,
+        "port": _target_label(args),
         "sent": sent,
         "transfer": True,
         "mode": ident["mode"],
     }
     text = "already in transfer mode" if not sent else "entered transfer mode"
     return ok(args, "transfer", payload, text)
+
+
+def cmd_reset(args: argparse.Namespace) -> int:
+    if not args.commit:
+        return fail(args, "refusing to reset the PLC without --commit", REFUSED)
+    with _open_transport(args) as transport:
+        Client(transport).reset_plc()
+    return ok(args, "reset", {"port": _target_label(args), "sent": True}, "sent ResetPLC (0x0F 0x00)")
 
 
 def ok(args: argparse.Namespace, action: str, payload: dict, text: str = "") -> int:

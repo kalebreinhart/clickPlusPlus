@@ -34,7 +34,6 @@ RESERVED = {
     "LRO", "RRO",
 }
 _NICKNAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,23}\Z")
-_PRESET = {"TMR", "UCNT", "UCNT.D"}
 
 
 class ProjectError(ValueError):
@@ -318,14 +317,7 @@ def _resolve_rung(rung: list[tuple[str, str]], names: dict[str, str]) -> list[tu
 
 
 def _resolve_operand(mnemonic: str, operand: str, names: dict[str, str]) -> str:
-    if mnemonic in _PRESET:
-        bit, _, preset = operand.partition(" ")
-        if not preset:
-            return operand
-        return f"{_resolve_token(bit, names)} {preset}"
-    if mnemonic in FFFF:
-        return operand
-    if not operand:
+    if mnemonic in FFFF or not operand:
         return operand
     return " ".join(_resolve_token(token, names) for token in operand.split())
 

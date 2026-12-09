@@ -21,10 +21,11 @@ import time
 from collections.abc import Callable
 from typing import Any, Literal
 
+termios: Any
 try:
     import termios
 except ImportError:  # pragma: no cover - Windows
-    termios = None  # type: ignore[assignment]
+    termios = None
 
 from .crc import frame, longest_crc_prefix
 

@@ -77,10 +77,43 @@ class MnemonicTests(unittest.TestCase):
         self.assertEqual(sha(encode_file(machine1_rungs())), MACHINE1_SHA)
         self.assertEqual(sha(encode_file(machine1_rungs("C322"))), C322_SHA)
 
+    def test_machine1_prod_ladder_matches_live_cpu_capture(self) -> None:
+        from clickplusplus.ladder import load_ladder
+        rungs = load_ladder(ROOT / "examples" / "machine1_prod.ladder")
+        image = type1_image(rungs)
+        # 924-byte transfer-mode Type-1 file (16B header + 32B preamble + 876B mnemonic)
+        self.assertEqual(len(image), 924)
+        self.assertEqual(sha(image), "27cea7d80fdcbed084f8cabb2542a6c1f7d4a488ee6d2ca412791314b076bb50")
+        # 908-byte RUN-mode file read via 0x15 login + 0x04 0x01 on production C2-01CPU-2
+        self.assertEqual(image[20:24].hex(), "b2d8dac7")
+        self.assertEqual(sha(image[16:]), "8b0ac85d72523d09721b061a0ccd4c859b393c7d088e15e1afc13019bd2ca5d2")
+
     def test_end_image_tail(self) -> None:
         image = type1_image(end_rungs())
         self.assertEqual(len(image), 316)
         self.assertEqual(image[-12:].hex(), "4701ffff5001ffff5d01ffff")
+        # Preamble encodes canonical length (268 = 0x10C), preamble size (32), and 3 steps
+        self.assertEqual(int.from_bytes(image[24:28], "big"), 268)
+        self.assertEqual(int.from_bytes(image[28:32], "big"), 32)
+        self.assertEqual(int.from_bytes(image[32:34], "little"), 3)
+        import zlib
+        self.assertEqual(
+            int.from_bytes(image[20:24], "big"),
+            zlib.crc32(image[24:]) & 0xFFFFFFFF,
+        )
+
+    def test_preamble_matches_both_cpu_banks(self) -> None:
+        # Changing C322 (0xD141) to C321 (0xD140) at the two bench offsets
+        # reproduces the exact CRC-32 stored in bench CPU file 0x15 / run-mode identity.
+        from clickplusplus.image import type1_preamble
+        bench_mnemonic = encode_file(bench_rungs())
+        self.assertEqual(type1_preamble(bench_mnemonic)[4:8].hex(), "e284459d")
+        bank15 = bytearray(bench_mnemonic)
+        self.assertEqual(bank15[704 - 48], 0x32)
+        self.assertEqual(bank15[744 - 48], 0x32)
+        bank15[704 - 48] = 0x31
+        bank15[744 - 48] = 0x31
+        self.assertEqual(type1_preamble(bytes(bank15))[4:8].hex(), "fb195056")
 
     def test_words_round_trip(self) -> None:
         for rungs in (bench_rungs(), machine1_rungs(), end_rungs(), end_rungs(True)):
@@ -122,19 +155,71 @@ class MnemonicTests(unittest.TestCase):
         ])
         self.assertEqual(address_text(y_word(316)), "Y316")
         self.assertEqual(address_text(y_word(401)), "Y401")
-        self.assertEqual(address_text(y_word(332)), "Y332")
-        self.assertEqual(address_text(y_word(499)), "Y499")
+        self.assertEqual(address_text(y_word(516)), "Y516")
+        self.assertEqual(address_text(y_word(816)), "Y816")
+        self.assertEqual(x_word(1), 0xC000)
+        self.assertEqual(x_word(21), 0xC010)
+        self.assertEqual(x_word(105), 0xC024)
+        self.assertEqual(x_word(201), 0xC040)
+        self.assertEqual(x_word(213), 0xC04C)
+        self.assertEqual(address_text(x_word(1)), "X1")
+        self.assertEqual(address_text(x_word(21)), "X21")
         self.assertEqual(address_text(x_word(105)), "X105")
-        self.assertEqual(address_text(x_word(1187)), "X1187")
-        self.assertEqual(address_text(x_word(1320)), "X1320")
+        self.assertEqual(address_text(x_word(201)), "X201")
+        self.assertEqual(address_text(x_word(816)), "X816")
         self.assertEqual(address_text(t_word(1)), "T1")
         self.assertEqual(address_text(t_word(500)), "T500")
         self.assertEqual(address_text(ct_word(1)), "CT1")
         self.assertEqual(address_text(ct_word(250)), "CT250")
         self.assertEqual(address_text(c_word(2000)), "C2000")
-        for bad in (("Y", 333), ("Y", 399), ("X", 1), ("X", 1188), ("X", 1319)):
+        for bad in (("Y", 17), ("Y", 333), ("Y", 399), ("X", 17), ("X", 133), ("X", 901)):
             with self.assertRaises(MnemonicError):
                 {"Y": y_word, "X": x_word}[bad[0]](bad[1])
+
+    def test_timers_counters_block_coils_and_extended_memory(self) -> None:
+        rungs = parse_ladder(
+            "LD X1\n"
+            "TMR.S T5 DS10\n"
+            "TMR.M T6 120\n"
+            "DCNT CT4 DD2\n"
+            "UDCNT CT5 50000\n"
+            "BOUT.Y Y1 Y8\n"
+            "BRST C1 C16\n"
+            "\n"
+            "COPY DF1 DH1\n"
+            "\n"
+            "COPY XD0u YD1\n"
+            "\n"
+            "MPS\n"
+            "MRD\n"
+            "MPP\n"
+        )
+        words = encode_words(rungs)
+        self.assertEqual(words[0:2], [0x0000, 0xC000])
+        self.assertEqual(words[2:6], [0x0058, t_word(5), 0xFFFF, 9])
+        self.assertEqual(words[6:10], [0x0061, t_word(6), 0xFFFF, 120])
+        self.assertEqual(words[10:14], [0x0082, ct_word(4), 0xFFFF, 4502])
+        self.assertEqual(words[14:18], [0x0085, ct_word(5), 50000, 0])
+        self.assertEqual(words[18:22], [0x0035, y_word(1), 0xFFFF, y_word(8)])
+        self.assertEqual(words[22:26], [0x0044, c_word(1), 0xFFFF, c_word(16)])
+        decoded = decode_words(words)
+        self.assertEqual(
+            [item for rung in decoded for item in rung],
+            [
+                ("LD", "X1"),
+                ("TMR.S", "T5 DS10"),
+                ("TMR.M", "T6 120"),
+                ("DCNT", "CT4 DD2"),
+                ("UDCNT.D", "CT5 50000"),
+                ("BOUT.Y", "Y1 Y8"),
+                ("BRST", "C1 C16"),
+                ("COPY", "DF1 DH1"),
+                ("COPY", "XD0u YD1"),
+                ("MPS", ""),
+                ("MRD", ""),
+                ("MPP", ""),
+            ],
+        )
 
 
 class ClientTests(unittest.TestCase):
@@ -213,6 +298,11 @@ class ClientTests(unittest.TestCase):
         link = ScriptedTransport([ident(0x00), PortReset("reset")])
         Client(link).enter_transfer()
         self.assertEqual(link.sent[1], bytes((0x10, 0xFE)))
+
+    def test_reset_plc_sends_0f_00(self) -> None:
+        link = ScriptedTransport([frame(bytes.fromhex("01650f00"))])
+        Client(link).reset_plc()
+        self.assertEqual(link.sent, [bytes((0x0F, 0x00))])
 
     def test_scan_drops_padding(self) -> None:
         first = b"\x11" * 250
