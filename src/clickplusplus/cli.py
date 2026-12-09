@@ -10,12 +10,14 @@ import argparse
 import hashlib
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from . import __version__
 from .catalog import CatalogError, describe, memories, ranges, system_names
 from .client import (
     CONFIG_FILE_TYPE,
+    MODE_NAMES,
     AlreadyInTransfer,
     Client,
     ProtocolError,
@@ -24,12 +26,18 @@ from .client import (
 from .config import (
     CONFIG_HEADER_KIND,
     ConfigError,
+    build_config,
     parse_config,
+    patch_cpu,
     patch_ethernet,
+    patch_io_slots,
+    patch_option_slots,
+    patch_serial_port,
     validate_config,
 )
-from .crc import crc16
 from .coverage import coverage
+from .crc import crc16
+from .diagnostics import read_rtc, read_status, write_rtc
 from .ethernet import (
     KOP_PORT,
     MODBUS_TCP_PORT,
@@ -45,19 +53,37 @@ from .ladder import LadderError, format_ladder, instruction_count, load_ladder
 from .menu import MenuError, families
 from .mnemonic import MnemonicError, encode_words, instruction_catalog
 from .modules import ModuleError, find_module, list_modules
+from .nodered import (
+    NODERED_PORT,
+    NodeRedClient,
+    NodeRedError,
+    diff_flows,
+    inspect_flows,
+    load_flows,
+    save_flows,
+    scaffold_plc_dashboard,
+    validate_flows,
+)
 from .programs import bench_rungs, end_rungs, machine1_rungs
 from .project import (
     ProjectError,
+    check_project,
+    clear_io_slot,
     clear_slot,
     import_addresses,
     init_project,
+    init_project_nodered,
     load_project,
-    missing_addresses,
+    project_config,
     project_image,
+    project_nodered_flows,
     remove_address,
     resolved_rungs,
     set_address,
     set_cpu,
+    set_ethernet,
+    set_io_slot,
+    set_serial,
     set_slot,
 )
 from .setup import SetupError, setup_keys
@@ -166,9 +192,42 @@ def main(argv: list[str] | None = None) -> int:
     cfg_eth.add_argument("--ip")
     cfg_eth.add_argument("--mask")
     cfg_eth.add_argument("--gateway")
+    cfg_eth.add_argument("--dhcp", action="store_true", default=None)
+    cfg_eth.add_argument("--static", dest="dhcp", action="store_false")
     cfg_eth.add_argument("--modbus-port", type=int)
     cfg_eth.add_argument("--name")
     cfg_eth.set_defaults(func=cmd_config_set_ethernet)
+    cfg_build = config_sub.add_parser("build", parents=[common], help="synthesize a clean type-2 config file from scratch")
+    cfg_build.add_argument("--out", type=Path, required=True)
+    cfg_build.add_argument("--cpu", default="C2-01CPU")
+    cfg_build.add_argument("--ip", default="0.0.0.0")
+    cfg_build.add_argument("--mask", default="255.255.255.0")
+    cfg_build.add_argument("--gateway", default="0.0.0.0")
+    cfg_build.add_argument("--dhcp", action="store_true")
+    cfg_build.add_argument("--modbus-port", type=int, default=502)
+    cfg_build.add_argument("--name", default="")
+    cfg_build.add_argument("--option-slot", action="append", default=[], help="option slot as SLOT=MODULE (e.g. 1=C2-14D1)")
+    cfg_build.add_argument("--io-slot", action="append", default=[], help="expansion I/O slot as SLOT=MODULE (e.g. 1=C0-16NE3)")
+    cfg_build.set_defaults(func=cmd_config_build)
+    cfg_slots = config_sub.add_parser("set-slots", parents=[common], help="patch CPU, option slots, or expansion I/O slots in a type-2 config")
+    cfg_slots.add_argument("image", type=Path)
+    cfg_slots.add_argument("--out", type=Path, required=True)
+    cfg_slots.add_argument("--cpu")
+    cfg_slots.add_argument("--option-slot", action="append", default=[], help="SLOT=MODULE (1..2, or empty)")
+    cfg_slots.add_argument("--io-slot", action="append", default=[], help="SLOT=MODULE (1..8, or empty)")
+    cfg_slots.set_defaults(func=cmd_config_set_slots)
+    cfg_serial = config_sub.add_parser("set-serial", parents=[common], help="patch Serial Port 2 or 3 fields in a type-2 config")
+    cfg_serial.add_argument("image", type=Path)
+    cfg_serial.add_argument("--out", type=Path, required=True)
+    cfg_serial.add_argument("--port-num", type=int, choices=(2, 3), required=True)
+    cfg_serial.add_argument("--node", type=int)
+    cfg_serial.add_argument("--timeout-ms", type=int)
+    cfg_serial.add_argument("--protocol", help="modbus, ascii, or raw byte 0..255")
+    cfg_serial.add_argument("--baud", type=int, choices=(4800, 9600, 19200, 38400, 57600, 115200))
+    cfg_serial.add_argument("--baud-code", type=int)
+    cfg_serial.add_argument("--parity", choices=("none", "even", "odd"))
+    cfg_serial.add_argument("--parity-code", type=int)
+    cfg_serial.set_defaults(func=cmd_config_set_serial)
     cfg_write = config_sub.add_parser("write", parents=[common, port_parent], help="write a validated type-2 config to CPU")
     cfg_write.add_argument("image", type=Path)
     cfg_write.add_argument("--commit", action="store_true", help="actually write the CPU")
@@ -239,6 +298,82 @@ def main(argv: list[str] | None = None) -> int:
     reset_p.add_argument("--commit", action="store_true", help="allow the PLC reboot")
     reset_p.set_defaults(func=cmd_reset)
 
+    mode_p = sub.add_parser(
+        "mode",
+        parents=[common, port_parent],
+        help="switch PLC operating mode between RUN and STOP (0x65 0x10)",
+    )
+    mode_p.add_argument("target_mode", choices=("run", "stop"))
+    mode_p.add_argument("--commit", action="store_true", help="actually change PLC operating mode")
+    mode_p.set_defaults(func=cmd_mode)
+
+    status_p = sub.add_parser("status", parents=[common], help="read live PLC diagnostics (mode, errors, scan, RTC, IP, slots)")
+    status_p.add_argument("--host", required=True, help="PLC IPv4 address")
+    status_p.add_argument("--tcp-port", type=int, default=MODBUS_TCP_PORT)
+    status_p.add_argument("--kop-port", type=int, default=KOP_PORT)
+    status_p.add_argument("--bind", default="")
+    status_p.add_argument("--unit", type=int, default=1)
+    status_p.set_defaults(func=cmd_status)
+
+    rtc_p = sub.add_parser("rtc", parents=[common], help="read or set the PLC Real-Time Clock over Modbus TCP")
+    rtc_sub = rtc_p.add_subparsers(dest="rtc_cmd", required=True)
+    rtc_get = rtc_sub.add_parser("get", parents=[common], help="read current PLC date and time")
+    rtc_get.add_argument("--host", required=True)
+    rtc_get.add_argument("--tcp-port", type=int, default=MODBUS_TCP_PORT)
+    rtc_get.add_argument("--unit", type=int, default=1)
+    rtc_get.set_defaults(func=cmd_rtc_get)
+    rtc_set = rtc_sub.add_parser("set", parents=[common], help="set PLC date and time")
+    rtc_set.add_argument("--host", required=True)
+    rtc_set.add_argument("--tcp-port", type=int, default=MODBUS_TCP_PORT)
+    rtc_set.add_argument("--unit", type=int, default=1)
+    rtc_set.add_argument("--now", action="store_true", help="use local machine date/time")
+    rtc_set.add_argument("--datetime", dest="iso_dt", default="", help="ISO datetime YYYY-MM-DDTHH:MM:SS")
+    rtc_set.add_argument("--commit", action="store_true", help="actually update PLC clock")
+    rtc_set.set_defaults(func=cmd_rtc_set)
+
+    nr_p = sub.add_parser("nodered", parents=[common], help="author, validate, inspect, diff, back up, or deploy C2-NRED Node-RED flows")
+    nr_sub = nr_p.add_subparsers(dest="nodered_cmd", required=True)
+    nr_status = nr_sub.add_parser("status", parents=[common], help="query C2-NRED runtime status and installed CLICK nodes")
+    nr_status.add_argument("--host", required=True)
+    nr_status.add_argument("--port", type=int, default=NODERED_PORT)
+    nr_status.add_argument("--timeout", type=float, default=5.0)
+    nr_status.set_defaults(func=cmd_nodered_status)
+    nr_pull = nr_sub.add_parser("pull", parents=[common], help="download live flows JSON from C2-NRED")
+    nr_pull.add_argument("--host", required=True, help="C2-NRED IPv4 address (e.g. 192.168.1.11 or 169.254.23.46)")
+    nr_pull.add_argument("--port", type=int, default=NODERED_PORT)
+    nr_pull.add_argument("--out", type=Path, required=True)
+    nr_pull.add_argument("--timeout", type=float, default=5.0)
+    nr_pull.set_defaults(func=cmd_nodered_pull)
+    nr_inspect = nr_sub.add_parser("inspect", parents=[common], help="summarize tabs, CLICK reads/writes, HTTP, and MQTT in a flows JSON")
+    nr_inspect.add_argument("flows", type=Path)
+    nr_inspect.set_defaults(func=cmd_nodered_inspect)
+    nr_val = nr_sub.add_parser("validate", parents=[common], help="validate wiring, CLICK addresses, and Y-output safety of a flows JSON")
+    nr_val.add_argument("flows", type=Path)
+    nr_val.add_argument("--allow-y-writes", action="store_true", help="treat direct Y writes as warnings instead of errors")
+    nr_val.set_defaults(func=cmd_nodered_validate)
+    nr_diff = nr_sub.add_parser("diff", parents=[common], help="compare a local flows JSON against the live C2-NRED module")
+    nr_diff.add_argument("flows", type=Path)
+    nr_diff.add_argument("--host", required=True)
+    nr_diff.add_argument("--port", type=int, default=NODERED_PORT)
+    nr_diff.add_argument("--timeout", type=float, default=5.0)
+    nr_diff.set_defaults(func=cmd_nodered_diff)
+    nr_scaf = nr_sub.add_parser("scaffold", parents=[common], help="generate a validated C2-NRED dashboard + HTTP API starter flow")
+    nr_scaf.add_argument("--out", type=Path, required=True)
+    nr_scaf.add_argument("--tab", default="PLC Control")
+    nr_scaf.add_argument("--read", action="append", default=[], help="ADDRESS[:SIZE[:LABEL]] e.g. X101:8:Inputs")
+    nr_scaf.add_argument("--write", action="append", default=[], help="ADDRESS[:LABEL] e.g. C301:Start (Y refused)")
+    nr_scaf.add_argument("--poll", type=float, default=1.0)
+    nr_scaf.set_defaults(func=cmd_nodered_scaffold)
+    nr_push = nr_sub.add_parser("push", parents=[common], help="validate and deploy a flows JSON to C2-NRED with readback match")
+    nr_push.add_argument("flows", type=Path)
+    nr_push.add_argument("--host", required=True)
+    nr_push.add_argument("--port", type=int, default=NODERED_PORT)
+    nr_push.add_argument("--timeout", type=float, default=5.0)
+    nr_push.add_argument("--backup", type=Path, help="save existing live flows to this file before deploying")
+    nr_push.add_argument("--allow-y-writes", action="store_true")
+    nr_push.add_argument("--commit", action="store_true", help="actually deploy to C2-NRED")
+    nr_push.set_defaults(func=cmd_nodered_push)
+
     map_p = sub.add_parser("addresses", parents=[common], help="list memory spans from the CLICK map")
     map_p.add_argument("--memory", choices=memories())
     map_p.add_argument("--system", action="store_true", help="list system nicknames")
@@ -269,12 +404,57 @@ def main(argv: list[str] | None = None) -> int:
     cpu_p.add_argument("directory")
     cpu_p.add_argument("name")
     cpu_p.set_defaults(func=cmd_project_cpu)
-    slot_p = project_sub.add_parser("slot", parents=[common], help="record an option module; does not download it")
+    slot_p = project_sub.add_parser("slot", parents=[common], help="record a C2 option module in slot 1..2")
     slot_p.add_argument("directory")
     slot_p.add_argument("slot", type=int)
     slot_p.add_argument("name", nargs="?")
     slot_p.add_argument("--clear", action="store_true")
     slot_p.set_defaults(func=cmd_project_slot)
+    io_slot_p = project_sub.add_parser("io-slot", parents=[common], help="record a C0 expansion I/O module in slot 1..8")
+    io_slot_p.add_argument("directory")
+    io_slot_p.add_argument("slot", type=int)
+    io_slot_p.add_argument("name", nargs="?")
+    io_slot_p.add_argument("--clear", action="store_true")
+    io_slot_p.set_defaults(func=cmd_project_io_slot)
+    proj_eth_p = project_sub.add_parser("ethernet", parents=[common], help="configure Ethernet Port 1 settings in project.json")
+    proj_eth_p.add_argument("directory")
+    proj_eth_p.add_argument("--ip")
+    proj_eth_p.add_argument("--mask")
+    proj_eth_p.add_argument("--gateway")
+    proj_eth_p.add_argument("--dhcp", action="store_true", default=None)
+    proj_eth_p.add_argument("--static", dest="dhcp", action="store_false")
+    proj_eth_p.add_argument("--modbus-port", type=int)
+    proj_eth_p.add_argument("--name")
+    proj_eth_p.set_defaults(func=cmd_project_ethernet)
+    proj_ser_p = project_sub.add_parser("serial", parents=[common], help="configure serial Port 2 or Port 3 in project.json")
+    proj_ser_p.add_argument("directory")
+    proj_ser_p.add_argument("--port-num", type=int, choices=(2, 3), required=True)
+    proj_ser_p.add_argument("--protocol", help="modbus | ascii | 0..255")
+    proj_ser_p.add_argument("--baud", type=int, help="1200..115200")
+    proj_ser_p.add_argument("--parity", help="odd | even | none")
+    proj_ser_p.add_argument("--node", type=int)
+    proj_ser_p.add_argument("--timeout-ms", type=int)
+    proj_ser_p.add_argument("--delay-code", type=int)
+    proj_ser_p.set_defaults(func=cmd_project_serial)
+    proj_nr_p = project_sub.add_parser("nodered-init", parents=[common], help="scaffold and link a validated C2-NRED flows.json inside the project")
+    proj_nr_p.add_argument("directory")
+    proj_nr_p.add_argument("--host", default="", help="C2-NRED IPv4 address (e.g. 192.168.1.11)")
+    proj_nr_p.add_argument("--port", type=int, default=NODERED_PORT)
+    proj_nr_p.add_argument("--tab", default="")
+    proj_nr_p.add_argument("--read", action="append", default=[], help="ADDRESS[:SIZE[:LABEL]]")
+    proj_nr_p.add_argument("--write", action="append", default=[], help="ADDRESS[:LABEL]")
+    proj_nr_p.add_argument("--poll", type=float, default=1.0)
+    proj_nr_p.add_argument("--flows-file", default="flows.json")
+    proj_nr_p.add_argument("--overwrite", action="store_true")
+    proj_nr_p.set_defaults(func=cmd_project_nodered_init)
+    proj_cfg_p = project_sub.add_parser("build-config", parents=[common], help="synthesize a type-2 system config from project.json")
+    proj_cfg_p.add_argument("directory")
+    proj_cfg_p.add_argument("--out", type=Path, required=True)
+    proj_cfg_p.set_defaults(func=cmd_project_build_config)
+    proj_wcfg_p = project_sub.add_parser("write-config", parents=[common, port_parent], help="build and write type-2 system config from project.json")
+    proj_wcfg_p.add_argument("directory")
+    proj_wcfg_p.add_argument("--commit", action="store_true")
+    proj_wcfg_p.set_defaults(func=cmd_project_write_config)
     show_p = project_sub.add_parser("show", parents=[common], help="show project address rows")
     show_p.add_argument("directory")
     show_p.set_defaults(func=cmd_project_show)
@@ -306,6 +486,20 @@ def main(argv: list[str] | None = None) -> int:
     write_project.add_argument("directory")
     write_project.add_argument("--commit", action="store_true")
     write_project.set_defaults(func=cmd_project_write)
+    deploy_project = project_sub.add_parser(
+        "deploy",
+        parents=[common, port_parent],
+        help="validate and deploy ladder (+ optional Type-2 config and C2-NRED flows) end-to-end",
+    )
+    deploy_project.add_argument("directory")
+    deploy_project.add_argument("--with-config", action="store_true", help="also write synthesized Type-2 system config")
+    deploy_project.add_argument("--with-nodered", action="store_true", help="also deploy linked flows.json to C2-NRED")
+    deploy_project.add_argument("--nodered-host", default="", help="override C2-NRED host from project.json")
+    deploy_project.add_argument("--nodered-port", type=int, default=0, help="override C2-NRED port from project.json")
+    deploy_project.add_argument("--nodered-backup", type=Path, help="save live C2-NRED flows before deploying")
+    deploy_project.add_argument("--no-reset", action="store_true", help="leave PLC in transfer mode after writing")
+    deploy_project.add_argument("--commit", action="store_true", help="actually perform hardware deployment")
+    deploy_project.set_defaults(func=cmd_project_deploy)
 
     args = parser.parse_args(argv)
     try:
@@ -313,7 +507,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         MnemonicError, ImageError, LadderError, ProtocolError, TransportError,
         TimeoutError, ProjectError, CatalogError, ModuleError, MenuError, SetupError,
-        ConfigError, EthernetError, ModbusError,
+        ConfigError, EthernetError, ModbusError, NodeRedError,
     ) as exc:
         return fail(args, str(exc))
     except BrokenPipeError:
@@ -491,6 +685,65 @@ def cmd_project_slot(args: argparse.Namespace) -> int:
     return ok(args, "project-slot", record, f"slot {record['slot']} {record['module']}")
 
 
+def cmd_project_io_slot(args: argparse.Namespace) -> int:
+    if args.clear:
+        clear_io_slot(args.directory, args.slot)
+        return ok(args, "project-io-slot", {"slot": args.slot, "cleared": True}, f"cleared io-slot {args.slot}")
+    if not args.name:
+        return fail(args, "io-slot needs a module name, or --clear")
+    record = set_io_slot(args.directory, args.slot, args.name)
+    return ok(args, "project-io-slot", record, f"io-slot {record['slot']} {record['module']}")
+
+
+def cmd_project_ethernet(args: argparse.Namespace) -> int:
+    eth = set_ethernet(
+        args.directory,
+        ip=args.ip,
+        subnet_mask=args.mask,
+        gateway=args.gateway,
+        dhcp=args.dhcp,
+        modbus_port=args.modbus_port,
+        plc_name=args.name,
+    )
+    return ok(
+        args,
+        "project-ethernet",
+        {"ethernet": eth},
+        f"ethernet {eth.get('ip', '0.0.0.0')} / {eth.get('subnet_mask', '255.255.255.0')} name={eth.get('plc_name', '')}",
+    )
+
+
+def cmd_project_build_config(args: argparse.Namespace) -> int:
+    image = project_config(args.directory)
+    _write_bytes(args.out, image)
+    parsed = parse_config(image)
+    return ok(
+        args,
+        "project-build-config",
+        {"path": str(args.out), "bytes": len(image), "sha256": _sha(image), "config": parsed},
+        f"built {len(image)} bytes type-2 config ({parsed['cpu_name']} CRC32={parsed['crc32']}) -> {args.out}",
+    )
+
+
+def cmd_project_write_config(args: argparse.Namespace) -> int:
+    image = project_config(args.directory)
+    parsed = parse_config(image)
+    summary: dict[str, object] = {
+        "port": _target_label(args),
+        "bytes": len(image),
+        "sha256": _sha(image),
+        "crc32": parsed["crc32"],
+        "cpu": parsed["cpu_name"],
+    }
+    if not args.commit:
+        summary["error"] = "refusing to write type-2 config to the CPU without --commit"
+        return finish(args, "project-write-config", summary, False, REFUSED, str(summary["error"]))
+    with _open_transport(args) as transport:
+        Client(transport).write_image(image, file_type=CONFIG_FILE_TYPE)
+    summary["match"] = True
+    return ok(args, "project-write-config", summary, f"wrote {len(image)} bytes type-2 config, readback matched")
+
+
 def cmd_project_show(args: argparse.Namespace) -> int:
     document = load_project(args.directory)
     if args.json:
@@ -528,19 +781,154 @@ def cmd_project_import(args: argparse.Namespace) -> int:
     return ok(args, "project-import-addresses", result, text)
 
 
+def cmd_project_serial(args: argparse.Namespace) -> int:
+    proto: str | int | None = args.protocol
+    if isinstance(proto, str) and proto.isdigit():
+        proto = int(proto, 10)
+    entry = set_serial(
+        args.directory,
+        args.port_num,
+        protocol=proto,
+        baud=args.baud,
+        parity=args.parity,
+        node_address=args.node,
+        timeout_ms=args.timeout_ms,
+        delay_code=args.delay_code,
+    )
+    return ok(
+        args,
+        "project-serial",
+        {"port": args.port_num, "serial": entry},
+        f"set project port{args.port_num} serial {entry}",
+    )
+
+
+def cmd_project_nodered_init(args: argparse.Namespace) -> int:
+    reads: list[tuple[str, int, str]] = []
+    for item in args.read:
+        parts = item.split(":")
+        addr = parts[0].strip()
+        size = int(parts[1]) if len(parts) > 1 and parts[1].strip() else 1
+        label = parts[2].strip() if len(parts) > 2 and parts[2].strip() else f"Read {addr}"
+        reads.append((addr, size, label))
+    writes: list[tuple[str, str]] = []
+    for item in args.write:
+        parts = item.split(":", 1)
+        addr = parts[0].strip()
+        label = parts[1].strip() if len(parts) > 1 and parts[1].strip() else f"Write {addr}"
+        writes.append((addr, label))
+    res = init_project_nodered(
+        args.directory,
+        host=args.host,
+        port=args.port,
+        tab=args.tab or None,
+        reads=reads or None,
+        writes=writes or None,
+        poll_s=args.poll,
+        flows_file=args.flows_file,
+        overwrite=args.overwrite,
+    )
+    return ok(
+        args,
+        "project-nodered-init",
+        res,
+        f"scaffolded {res['nodes']} nodes -> {res['path']}",
+    )
+
+
 def cmd_project_check(args: argparse.Namespace) -> int:
-    rungs = resolved_rungs(args.directory)
+    res = check_project(args.directory)
     image = project_image(args.directory)
-    missing = missing_addresses(args.directory)
-    text = f"{instruction_count(rungs)} instructions, {len(image)} bytes, {_sha(image)}"
-    if missing:
+    res["bytes"] = len(image)
+    res["sha256"] = _sha(image)
+    text = (
+        f"{res['instructions']} instructions, {res['ladder_bytes']} B ladder, "
+        f"{res['config_bytes']} B config ({res['config_crc32']})"
+    )
+    missing = res["missing_addresses"]
+    if isinstance(missing, list) and missing:
         text += f", {len(missing)} ladder addresses have no project row"
-    return ok(args, "project-check", {
-        "instructions": instruction_count(rungs),
-        "bytes": len(image),
-        "sha256": _sha(image),
-        "missing_addresses": missing,
-    }, text)
+    if "nodered" in res:
+        nr = res["nodered"]
+        assert isinstance(nr, dict)
+        text += f", Node-RED {nr['nodes']} nodes valid"
+    return ok(args, "project-check", res, text)
+
+
+def cmd_project_deploy(args: argparse.Namespace) -> int:
+    doc = load_project(args.directory)
+    preflight = check_project(args.directory)
+    ladder_img = project_image(args.directory)
+    cfg_img = project_config(args.directory) if args.with_config else None
+    nr_flows: list[dict[str, object]] | None = None
+    nr_host = ""
+    nr_port = NODERED_PORT
+    if args.with_nodered:
+        nr_flows, _ = project_nodered_flows(args.directory)
+        nr_meta = doc.get("nodered") or {}
+        nr_host = args.nodered_host or str(nr_meta.get("host") or "")
+        nr_port = args.nodered_port or int(nr_meta.get("port") or NODERED_PORT)
+        if not nr_host:
+            raise ProjectError("pass --nodered-host or set nodered.host in project.json")
+    target = _target_label(args)
+    summary: dict[str, object] = {
+        "port": target,
+        "cpu": preflight["cpu"],
+        "ladder_bytes": len(ladder_img),
+        "ladder_sha256": _sha(ladder_img),
+        "instructions": preflight["instructions"],
+        "with_config": bool(args.with_config),
+        "with_nodered": bool(args.with_nodered),
+    }
+    if cfg_img is not None:
+        summary["config_bytes"] = len(cfg_img)
+        summary["config_sha256"] = _sha(cfg_img)
+        summary["config_crc32"] = preflight["config_crc32"]
+    if nr_flows is not None:
+        summary["nodered_host"] = nr_host
+        summary["nodered_port"] = nr_port
+        summary["nodered_nodes"] = len(nr_flows)
+    if not args.commit:
+        summary["error"] = "refusing to deploy project to hardware without --commit"
+        return finish(args, "project-deploy", summary, False, REFUSED, str(summary["error"]))
+
+    # 1. Enter transfer mode (auto-stopping RUN if needed)
+    sent_transfer = True
+    with _open_transport(args) as transport:
+        client = Client(transport)
+        try:
+            client.enter_transfer()
+        except AlreadyInTransfer:
+            sent_transfer = False
+    if sent_transfer:
+        wait_for_transfer(args.port, transport_factory=lambda: _open_transport(args))
+
+    # 2. Write Type-1 ladder (+ optional Type-2 config), then reset unless --no-reset
+    with _open_transport(args) as transport:
+        client = Client(transport)
+        client.require_transfer()
+        existing_hdr = client.read_exact(16)
+        if int.from_bytes(existing_hdr[14:16], "little") == crc16(existing_hdr[:14]):
+            ladder_img = existing_hdr + ladder_img[16:]
+            summary["ladder_sha256"] = _sha(ladder_img)
+        client.write_image(ladder_img)
+        summary["ladder_match"] = True
+        if cfg_img is not None:
+            client.write_image(cfg_img, file_type=CONFIG_FILE_TYPE)
+            summary["config_match"] = True
+        if not args.no_reset:
+            client.reset_plc()
+            summary["reset_sent"] = True
+
+    # 3. Optional C2-NRED deployment with readback match
+    if nr_flows is not None:
+        nr_res = NodeRedClient(nr_host, port=nr_port).deploy_flows(
+            nr_flows,
+            backup_path=args.nodered_backup,
+        )
+        summary["nodered_deploy"] = nr_res
+
+    return ok(args, "project-deploy", summary, f"deployed project {args.directory} to {target}")
 
 
 def cmd_project_encode(args: argparse.Namespace) -> int:
@@ -583,7 +971,13 @@ def cmd_project_write(args: argparse.Namespace) -> int:
         summary["error"] = "refusing to write the CPU without --commit"
         return finish(args, "project-write", summary, False, REFUSED, str(summary["error"]))
     with _open_transport(args) as transport:
-        Client(transport).write_image(image)
+        client = Client(transport)
+        client.require_transfer()
+        existing_hdr = client.read_exact(16)
+        if int.from_bytes(existing_hdr[14:16], "little") == crc16(existing_hdr[:14]):
+            image = existing_hdr + image[16:]
+            summary["sha256"] = _sha(image)
+        client.write_image(image)
     summary["match"] = True
     return ok(args, "project-write", summary, f"wrote {len(image)} bytes, readback matched")
 
@@ -663,9 +1057,98 @@ def cmd_config_inspect(args: argparse.Namespace) -> int:
         return ok(args, "config-inspect", {"path": str(args.image), "sha256": _sha(image), "config": parsed})
     eth = parsed["ethernet"]
     assert isinstance(eth, dict)
+    opt_slots = parsed["option_slots"]
+    assert isinstance(opt_slots, list)
+    io_slots = parsed["io_slots"]
+    assert isinstance(io_slots, list)
+    opt_str = ", ".join(f"{r['slot']}={r['module_name']}" for r in opt_slots if not r["empty"]) or "none"
+    io_str = ", ".join(f"{r['slot']}={r['module_name']}" for r in io_slots if not r["empty"]) or "none"
     print(f"{parsed['cpu_name']}  v{parsed['version']}  {parsed['bytes']} bytes  CRC32 {parsed['crc32']} (valid={parsed['crc32_valid']})")
-    print(f"Ethernet: {eth['ip']} / {eth['subnet_mask']}  gw {eth['gateway']}  modbus:{eth['modbus_port']}  name={eth['plc_name']}")
+    print(f"Ethernet: {eth['ip']} / {eth['subnet_mask']}  gw {eth['gateway']}  dhcp={eth['dhcp']}  modbus:{eth['modbus_port']}  name={eth['plc_name']}")
+    print(f"Option slots: {opt_str}  |  Expansion I/O: {io_str}")
     return 0
+
+
+def _parse_slot_assignments(items: list[str], label: str) -> dict[int, str | int]:
+    result: dict[int, str | int] = {}
+    for item in items:
+        if "=" not in item:
+            raise ConfigError(f"{label} {item!r} must be SLOT=MODULE")
+        s_raw, mod = item.split("=", 1)
+        if not s_raw.strip().isdigit():
+            raise ConfigError(f"invalid slot number in {item!r}")
+        result[int(s_raw.strip())] = mod.strip()
+    return result
+
+
+def cmd_config_build(args: argparse.Namespace) -> int:
+    opt_map = _parse_slot_assignments(args.option_slot, "--option-slot")
+    io_map = _parse_slot_assignments(args.io_slot, "--io-slot")
+    image = build_config(
+        cpu=args.cpu,
+        ip=args.ip,
+        subnet_mask=args.mask,
+        gateway=args.gateway,
+        dhcp=args.dhcp,
+        modbus_port=args.modbus_port,
+        plc_name=args.name,
+        option_slots=opt_map or None,
+        io_slots=io_map or None,
+    )
+    _write_bytes(args.out, image)
+    parsed = parse_config(image)
+    eth = parsed["ethernet"]
+    assert isinstance(eth, dict)
+    return ok(
+        args,
+        "config-build",
+        {"path": str(args.out), "bytes": len(image), "sha256": _sha(image), "config": parsed},
+        f"built {args.out} ({parsed['cpu_name']} {eth['ip']} CRC32={parsed['crc32']})",
+    )
+
+
+def cmd_config_set_slots(args: argparse.Namespace) -> int:
+    image = Path(args.image).read_bytes()
+    if args.cpu:
+        image = patch_cpu(image, args.cpu)
+    if args.option_slot:
+        image = patch_option_slots(image, _parse_slot_assignments(args.option_slot, "--option-slot"))
+    if args.io_slot:
+        image = patch_io_slots(image, _parse_slot_assignments(args.io_slot, "--io-slot"))
+    _write_bytes(args.out, image)
+    parsed = parse_config(image)
+    return ok(
+        args,
+        "config-set-slots",
+        {"path": str(args.out), "sha256": _sha(image), "config": parsed},
+        f"wrote {args.out} ({parsed['cpu_name']} CRC32={parsed['crc32']})",
+    )
+
+
+def cmd_config_set_serial(args: argparse.Namespace) -> int:
+    image = Path(args.image).read_bytes()
+    proto: int | str | None = args.protocol
+    if isinstance(proto, str) and proto.isdigit():
+        proto = int(proto)
+    updated = patch_serial_port(
+        image,
+        args.port_num,
+        node_address=args.node,
+        timeout_ms=args.timeout_ms,
+        protocol=proto,
+        baud=args.baud,
+        baud_code=args.baud_code,
+        parity=args.parity,
+        parity_code=args.parity_code,
+    )
+    _write_bytes(args.out, updated)
+    parsed = parse_config(updated)
+    return ok(
+        args,
+        "config-set-serial",
+        {"path": str(args.out), "sha256": _sha(updated), "config": parsed},
+        f"wrote {args.out} (Port {args.port_num} CRC32={parsed['crc32']})",
+    )
 
 
 def cmd_config_set_ethernet(args: argparse.Namespace) -> int:
@@ -675,6 +1158,7 @@ def cmd_config_set_ethernet(args: argparse.Namespace) -> int:
         ip=args.ip,
         subnet_mask=args.mask,
         gateway=args.gateway,
+        dhcp=args.dhcp,
         modbus_port=args.modbus_port,
         plc_name=args.name,
     )
@@ -872,6 +1356,203 @@ def cmd_reset(args: argparse.Namespace) -> int:
     with _open_transport(args) as transport:
         Client(transport).reset_plc()
     return ok(args, "reset", {"port": _target_label(args), "sent": True}, "sent ResetPLC (0x0F 0x00)")
+
+
+def cmd_mode(args: argparse.Namespace) -> int:
+    if not args.commit:
+        return fail(args, f"refusing to change PLC mode to {args.target_mode} without --commit", REFUSED)
+    with _open_transport(args) as transport:
+        status = Client(transport).set_mode(args.target_mode)
+    return ok(
+        args,
+        "mode",
+        {
+            "port": _target_label(args),
+            "target_mode": args.target_mode,
+            "reply_status": status,
+            "mode_name": MODE_NAMES.get(status, f"0x{status:02X}"),
+        },
+        f"mode {args.target_mode} -> status 0x{status:02X}",
+    )
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    info = read_status(
+        args.host,
+        tcp_port=args.tcp_port,
+        kop_port=args.kop_port,
+        bind_ip=args.bind,
+        unit=args.unit,
+    )
+    if args.json:
+        return ok(args, "status", info)
+    rtc = info["rtc"]
+    eth = info["ethernet_port1"]
+    scan = info["scan"]
+    assert isinstance(rtc, dict) and isinstance(eth, dict) and isinstance(scan, dict)
+    print(f"PLC {args.host}  mode={info['mode']} (switch_run={info['mode_switch_run']})  fw={info['firmware']}")
+    print(f"Error: SD1={info['error_code']} ({info['error_detail']})")
+    active_errors = info["active_errors"]
+    if isinstance(active_errors, list) and active_errors:
+        errs = ", ".join(f"{e['address']}:{e['name']}" for e in active_errors)
+        print(f"Active error flags: {errs}")
+    print(f"Scan: cur={scan['current_ms']}ms min={scan['min_ms']}ms max={scan['max_ms']}ms count={scan['counter']}")
+    print(f"RTC: {rtc['iso']}  |  Port1: {eth['ip']}/{eth['subnet_mask']} MAC {eth['mac']} link={eth['link_up']}")
+    slots = info["option_slots"]
+    if isinstance(slots, list) and slots:
+        slot_txt = ", ".join(f"{s['slot']}={s['module']}" for s in slots)
+        print(f"Option slots: {slot_txt}")
+    return 0
+
+
+def cmd_rtc_get(args: argparse.Namespace) -> int:
+    rtc = read_rtc(args.host, tcp_port=args.tcp_port, unit=args.unit)
+    return ok(args, "rtc-get", {"host": args.host, "rtc": rtc}, f"{args.host} RTC {rtc['iso']}")
+
+
+def cmd_rtc_set(args: argparse.Namespace) -> int:
+    if args.now:
+        target_dt = datetime.now()
+    elif args.iso_dt:
+        try:
+            target_dt = datetime.fromisoformat(args.iso_dt)
+        except ValueError as exc:
+            raise ModbusError(f"invalid ISO datetime {args.iso_dt!r}") from exc
+    else:
+        raise ModbusError("pass --now or --datetime YYYY-MM-DDTHH:MM:SS")
+    summary: dict[str, object] = {"host": args.host, "target": target_dt.strftime("%Y-%m-%dT%H:%M:%S")}
+    if not args.commit:
+        summary["error"] = "refusing to update PLC RTC without --commit"
+        return finish(args, "rtc-set", summary, False, REFUSED, str(summary["error"]))
+    rtc = write_rtc(args.host, target_dt, tcp_port=args.tcp_port, unit=args.unit)
+    summary["rtc"] = rtc
+    return ok(args, "rtc-set", summary, f"set {args.host} RTC -> {rtc['iso']}")
+
+
+def cmd_nodered_status(args: argparse.Namespace) -> int:
+    info = NodeRedClient(args.host, port=args.port, timeout=args.timeout).status()
+    return ok(
+        args,
+        "nodered-status",
+        info,
+        f"Node-RED {info['version']} @ {info['url']} state={info['flow_state']} click_nodes={info['click_nodes']}",
+    )
+
+
+def cmd_nodered_pull(args: argparse.Namespace) -> int:
+    client = NodeRedClient(args.host, port=args.port, timeout=args.timeout)
+    flows = client.get_flows()
+    raw = save_flows(args.out, flows)
+    return ok(
+        args,
+        "nodered-pull",
+        {"url": f"{client.base_url}/flows", "path": str(args.out), "nodes": len(flows), "bytes": len(raw), "sha256": _sha(raw)},
+        f"saved {len(flows)} Node-RED items ({len(raw)} bytes) -> {args.out}",
+    )
+
+
+def cmd_nodered_inspect(args: argparse.Namespace) -> int:
+    flows = load_flows(args.flows)
+    summary = inspect_flows(flows)
+    if args.json:
+        return ok(args, "nodered-inspect", {"path": str(args.flows), **summary})
+    tabs = ", ".join(t["label"] or t["id"] for t in summary["tabs"]) or "none"
+    print(f"{args.flows}: {summary['nodes']} items  tabs=[{tabs}]")
+    print(f"CLICK reads={len(summary['click_reads'])}  writes={len(summary['click_writes'])}  http={len(summary['http_endpoints'])}  mqtt={len(summary['mqtt_topics'])}")
+    if summary["y_write_warnings"]:
+        for warn in summary["y_write_warnings"]:
+            print(f"WARNING: {warn}")
+    return 0
+
+
+def cmd_nodered_validate(args: argparse.Namespace) -> int:
+    flows = load_flows(args.flows)
+    report = validate_flows(flows, allow_y_writes=args.allow_y_writes)
+    if not report["valid"]:
+        return finish(
+            args,
+            "nodered-validate",
+            {"path": str(args.flows), **report},
+            False,
+            1,
+            "invalid flow: " + "; ".join(report["errors"]),
+        )
+    return ok(
+        args,
+        "nodered-validate",
+        {"path": str(args.flows), **report},
+        f"valid ({report['nodes']} nodes, {report['tabs']} tabs, {report['click_reads']} reads, {report['click_writes']} writes)",
+    )
+
+
+def cmd_nodered_diff(args: argparse.Namespace) -> int:
+    local = load_flows(args.flows)
+    remote = NodeRedClient(args.host, port=args.port, timeout=args.timeout).get_flows()
+    diff = diff_flows(local, remote)
+    text = (
+        "identical"
+        if diff["identical"]
+        else f"+{len(diff['added'])} -{len(diff['removed'])} ~{len(diff['modified'])} ={diff['unchanged']}"
+    )
+    return ok(args, "nodered-diff", {"path": str(args.flows), "host": args.host, **diff}, text)
+
+
+def cmd_nodered_scaffold(args: argparse.Namespace) -> int:
+    reads: list[tuple[str, int, str]] = []
+    for item in args.read:
+        parts = item.split(":")
+        addr = parts[0].strip()
+        size = int(parts[1]) if len(parts) > 1 and parts[1].strip() else 1
+        label = parts[2].strip() if len(parts) > 2 and parts[2].strip() else f"Read {addr}"
+        reads.append((addr, size, label))
+    writes: list[tuple[str, str]] = []
+    for item in args.write:
+        parts = item.split(":", 1)
+        addr = parts[0].strip()
+        label = parts[1].strip() if len(parts) > 1 and parts[1].strip() else f"Write {addr}"
+        writes.append((addr, label))
+    flows = scaffold_plc_dashboard(
+        tab_name=args.tab,
+        reads=reads or None,
+        writes=writes or None,
+        poll_seconds=args.poll,
+    )
+    raw = save_flows(args.out, flows)
+    return ok(
+        args,
+        "nodered-scaffold",
+        {"path": str(args.out), "nodes": len(flows), "bytes": len(raw), "sha256": _sha(raw)},
+        f"wrote starter C2-NRED flow ({len(flows)} nodes) -> {args.out}",
+    )
+
+
+def cmd_nodered_push(args: argparse.Namespace) -> int:
+    flows = load_flows(args.flows)
+    report = validate_flows(flows, allow_y_writes=args.allow_y_writes)
+    if not report["valid"]:
+        raise NodeRedError("refusing to deploy invalid flow: " + "; ".join(report["errors"]))
+    summary: dict[str, object] = {
+        "path": str(args.flows),
+        "host": args.host,
+        "port": args.port,
+        "nodes": len(flows),
+        "warnings": report["warnings"],
+    }
+    if not args.commit:
+        summary["error"] = "refusing to deploy flows to C2-NRED without --commit"
+        return finish(args, "nodered-push", summary, False, REFUSED, str(summary["error"]))
+    result = NodeRedClient(args.host, port=args.port, timeout=args.timeout).deploy_flows(
+        flows,
+        backup_path=args.backup,
+        allow_y_writes=args.allow_y_writes,
+    )
+    summary.update(result)
+    return ok(
+        args,
+        "nodered-push",
+        summary,
+        f"deployed {len(flows)} nodes to {result['url']}, readback matched",
+    )
 
 
 def ok(args: argparse.Namespace, action: str, payload: dict, text: str = "") -> int:

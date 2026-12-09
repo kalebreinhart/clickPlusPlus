@@ -48,6 +48,20 @@ class AlreadyInTransfer(ProtocolError):
     pass
 
 
+MODE_STOP = 0x00
+MODE_RUN = 0x03
+MODE_STOP_CMD = 0x80
+MODE_RUN_CMD = 0x82
+MODE_TRANSFER = 0x7D
+
+MODE_NAMES: dict[int, str] = {
+    MODE_STOP: "stop",
+    0x02: "run",
+    MODE_RUN: "run",
+    MODE_TRANSFER: "transfer",
+}
+
+
 class Client:
     def __init__(self, transport: ExchangeTransport) -> None:
         self.transport = transport
@@ -62,7 +76,8 @@ class Client:
             "nbytes": len(reply),
             "type_byte": reply[4],
             "mode": mode,
-            "transfer": mode == 0x7D,
+            "mode_name": MODE_NAMES.get(mode, f"0x{mode:02X}"),
+            "transfer": mode == MODE_TRANSFER,
         }
 
     def require_transfer(self) -> dict[str, object]:
@@ -77,10 +92,16 @@ class Client:
         return ident
 
     def enter_transfer(self) -> None:
-        """Send mode 0xFE. Raises AlreadyInTransfer when byte 5 is already 0x7D."""
+        """Send mode 0xFE (auto-stopping RUN first if needed).
+
+        Raises AlreadyInTransfer when byte 5 is already 0x7D.
+        """
         ident = self.identity()
         if ident["transfer"]:
             raise AlreadyInTransfer("identity byte 5 is already 0x7D; mode FE was not sent")
+        if ident["mode"] != MODE_STOP:
+            # C2 CPUs reject 0x10 0xFE with status 0x90 0x04 while in RUN mode.
+            self.set_mode("stop")
         try:
             reply = self._exchange(bytes((0x10, 0xFE)), timeout=2.0)
         except PortReset:
@@ -96,6 +117,37 @@ class Client:
             return
         if len(reply) < 4 or reply[2] != 0x0F or reply[3] != 0x00:
             raise ProtocolError(f"reset reply {reply.hex()}")
+
+    def set_mode(self, mode: str | int) -> int:
+        """Switch PLC operating mode via ``0x65 0x10 <mode>``.
+
+        Verified from ``CLICK.exe`` (``0x006000C7`` / ``0x00600446``) and live
+        ``C2-01CPU-2``: ``run`` sends ``0x82`` (reply status ``0x02``, identity
+        mode becomes ``0x03``), and ``stop`` sends ``0x80`` (or ``0x00``;
+        reply status ``0x00``, identity mode becomes ``0x00``). Refuses when the
+        CPU is in transfer mode (use ``reset_plc()`` first).
+        """
+        if isinstance(mode, str):
+            low = mode.strip().lower()
+            if low == "run":
+                code = MODE_RUN_CMD
+            elif low == "stop":
+                code = MODE_STOP_CMD
+            else:
+                raise ProtocolError(f"mode must be 'run' or 'stop', got {mode!r}")
+        elif mode in (MODE_STOP, MODE_STOP_CMD, MODE_RUN_CMD):
+            code = mode
+        else:
+            raise ProtocolError(
+                f"mode byte must be 0x00/0x80 (stop) or 0x82 (run), got 0x{mode:02X}"
+            )
+        ident = self.identity()
+        if ident["transfer"]:
+            raise ProtocolError("CPU is in transfer mode (0x7D); run 'reset --commit' before changing mode")
+        reply = self._exchange(bytes((0x10, code)), timeout=2.0)
+        if len(reply) < 4 or reply[2] != 0x10:
+            raise ProtocolError(f"mode change reply {reply.hex()}")
+        return reply[3]
 
     def login(self, username: str = "", password: str = "") -> None:
         """Authenticate a RUN-mode session via 0x65 0x15 0x00 (14B user + 24B pass)."""

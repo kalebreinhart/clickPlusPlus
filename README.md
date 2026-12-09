@@ -1,69 +1,93 @@
 # clickPlusPlus
 
-Author AutomationDirect CLICK C2 ladder and system Ethernet settings and download them over USB or Ethernet without third-party packages. The command is `clickplusplus`. It encodes the type-1 mnemonic image (with dynamically computed CRC-32, byte length, and step count), parses/patches type-2 system configs, discovers C2 CPUs and C2-NRED option modules over KOP UDP 25425, and reads/writes runtime memory over Modbus TCP 502. It does not open the CLICK GUI, decrypt a `.ckp`, or edit `Machine1.ckp`.
+Author AutomationDirect CLICK PLUS (`C2`) ladder logic, Type-2 system configurations, and `C2-NRED` Node-RED flows from code and deploy them over USB or Ethernet without third-party runtime packages or CLICK Programming Software. The command is `clickplusplus`. It encodes the type-1 mnemonic image (with dynamically computed IEEE CRC-32, byte length, and step count), synthesizes and patches type-2 system configurations (`CPU`, C2 option slots, C0 expansion I/O slots, Serial Port 2/3, and Ethernet Port 1), discovers C2 CPUs and C2-NRED option modules over KOP UDP 25425, reads live PLC diagnostics & RTC clock, switches RUN/STOP mode, authors/validates/diffs/deploys `C2-NRED` Node-RED flows over HTTP 1880, and reads/writes runtime memory over Modbus TCP 502. It does not open the CLICK GUI, decrypt a `.ckp`, or edit `Machine1.ckp`.
 
 ```bash
 ./bin/clickplusplus check examples/end.ladder --json
 ```
 
-There are no third-party packages. `./bin/clickplusplus` and `PYTHONPATH=src python3 -m clickplusplus` are the same command. A virtualenv can also `pip install -e .` and put `clickplusplus` on `PATH`. This machine's system Python is externally managed, so that install belongs in a venv. Pass `--json` before or after the subcommand. Exit 0 is success, exit 1 is an error, and exit 2 is a CPU write refused because `--commit` was missing.
+There are zero third-party runtime dependencies (Python stdlib `>=3.11`). `./bin/clickplusplus` (or `.\bin\clickplusplus.cmd` on Windows) and `PYTHONPATH=src python3 -m clickplusplus` are the same command. Pass `--json` before or after the subcommand. Exit 0 is success, exit 1 is an error, and exit 2 is a CPU write refused because `--commit` was missing.
 
 ## Ladder
 
-One instruction per line. A blank line separates rungs. `COPY` and `BCPY` are the only instruction on their rung. `#` starts a comment.
+One instruction per line. A blank line separates rungs. `#` starts a comment (preserved inside `"..."` string literals).
 
 ```
-LD.X X105
-SET C320
+LD.GT DS1 500
+AND.NE DH1 0x00FF
+OUT C1
 
-COPY Y313 C313
+LD SC1
+MATH DS10 = (DS1 + DS2) * 10 - DS3 / 2
+MATHP DF1 = SQRT(DF2 ^ 2 + DF3 ^ 2) + SIN(RAD(45.0)) * PI
+LMATH DH5 = (DH1 AND 0x00FF) OR (DH2 LSH 4)
+FILL DS20 DS29 0
+PACK DH1 C1 C16
+UNPACK C101 C116 DH1
+
+LD X1
+CALL 1
+
+LD SC1
+FOR 5
+  COPY DS100 42
+NEXT
 
 TMR T1 250
 UCNT CT1 DS401
 UCNT.D CT2 32000
 BOUT.Y Y1 Y8
-ORB
-LDFP
 END
+SLBL 1
+LD SC1
+OUT C2
+SRET
+ENDS
 EOP bare
 ```
 
-`EOP` with no operand stores the opcode plus `FFFF`. `EOP bare` is the single word at the end of the bench CPU file. The CPU accepted both.
+- **Contacts & Coils**: `LD`/`AND`/`OR` (+ `I`, `.X`, `P`, `F`), `OUT`/`PLS`/`SET`/`RST` (+ `.Y`, `P`), block coils (`BOUT`/`BPLS`/`BSET`/`BRST` + `.Y`, `P`), `SR`, stack/control (`NOP`, `INV`, `ANDB`, `ORB`, `MPS`, `MRD`, `MPP`, `LDFP`, `MLS`, `MLR`, `END`, `ENDS`, `ENDI`, `EOP`).
+- **Compare Contacts (18 opcodes)**: `LD.EQ`/`NE`/`GT`/`GE`/`LT`/`LE`, `AND.*`, `OR.*` supporting register, signed int16/int32, hex uint16/uint32 (`0x...`), IEEE float32 (`3.5`), and ASCII string (`"HELLO"`) operands.
+- **Math Formulas (`MATH`, `MATHP`, `LMATH`, `LMATHP`)**: compiles infix expressions into CLICK C2 32-bit RPN bytecode (`+ - * / MOD ^ AND OR XOR LSH RSH LRO RRO SQRT SIN COS TAN ASIN ACOS ATAN LN LOG RAD DEG PI SUM(start:end)`) and decodes C2 RPN back to readable infix (including CLICK-compiled reversed-operand opcodes).
+- **Subroutines & Loops**: `CALL 1..64` (automatically backpatched to `SLBL` byte offset), `SLBL 1..64`, `ILBL 1..8`, `SRET`, `IRET`, `FOR`/`FORP` (`reg | count`) with automatic `loop_body_steps` backpatching to matching `NEXT` (including nested loops).
+- **Data Moves & Search**: `COPY`/`COPYP` (standalone or conditional, register or int16/int32/hex/float/string constant), `BCPY`/`BCPYP` (standalone or conditional), `FILL`/`FILLP` (register or constant/string), `PACK`/`PACKP`, `UNPACK`/`UNPACKP`, and all 12 Search boxes (`SER.EQ`..`SER.LE`, `SERP.EQ`..`SERP.LE` with optional found-flag bit and `CONT`).
+- **Timers & Counters**: all 20 timer variants (`TMR`/`TMRI`/`ATMR`/`ATMRI` × ms/`.S`/`.M`/`.H`/`.D`) and 3 counter families (`UCNT`/`DCNT`/`UDCNT`, register or 32-bit constant).
 
-`clickplusplus instructions` lists every mnemonic this encoder emits. `clickplusplus families` lists the CLICK editor menu. Those menu names are not opcodes. `clickplusplus addresses` lists the CLICK memory map, and `clickplusplus address SC11` explains one address or system nickname. `clickplusplus coverage` says what is encoded, what is only catalogued, and what is still closed.
+`clickplusplus instructions` lists every mnemonic this encoder emits. `clickplusplus coverage` reports what is proven, partial, catalogued, closed, or refused.
 
-A project is a directory, not a `.ckp`. It holds the ladder and address rows (nickname, comment, initial value, retentive). `import-addresses` copies `Use` 1 rows from a CLICK `Address.csv` and skips `Use` 0 system rows. A nickname in the ladder is rewritten to its address before encode.
+## Projects & Type-2 System Config
 
-```bash
-clickplusplus project init pump
-clickplusplus project address pump C321 --nickname RunPermit
-clickplusplus project import-addresses pump Address.csv
-clickplusplus project check pump --json
-```
-
-All 16 CLICK memory classes (`DS`, `DD`, `DH`, `DF`, `SD`, `SC`, `TD`, `CTD`, `TXT`, `XD`, `YD`, `X`, `Y`, `T`, `CT`, `C`) bijectively encode to ladder address words matching CLICK 3.92 `Compile.dll`. `clickplusplus setup` lists the English software-setup template key names. `clickplusplus config` reads, inspects, patches Ethernet Port 1 settings (recomputing IEEE CRC-32), and writes validated type-2 system configs. `clickplusplus modbus` reads and writes runtime PLC memory over Modbus TCP port 502. Firmware (`0x05`), factory hardware blocks (`0x06`), and `.ckp` files stay out of this tool.
-
-`clickplusplus modules` lists the six C2 CPUs and the C2 option modules from the CLICK 3.92 module table. A project can record that hardware. The record stays in the project directory.
+A project directory is the source of truth for both ladder logic and Type-2 (`0x02`) hardware/network configuration (it is not a `.ckp`):
 
 ```bash
-clickplusplus project init pump --cpu C2-01CPU-2
-clickplusplus project slot pump 1 C2-14D1
-clickplusplus module C2-14D1 --json
+clickplusplus project init cell --cpu C2-01CPU-2
+clickplusplus project slot cell 1 C2-14D1
+clickplusplus project slot cell 2 C2-NRED
+clickplusplus project io-slot cell 1 C0-16NE3
+clickplusplus project ethernet cell --ip 192.168.1.10 --mask 255.255.255.0 --gateway 0.0.0.0 --name Machine1
+clickplusplus project serial cell --port-num 3 --protocol modbus --baud 38400 --parity odd --node 1
+clickplusplus project nodered-init cell --host 192.168.1.11
+clickplusplus project address cell DS1 --nickname Speed
+clickplusplus project import-addresses cell Address.csv
+clickplusplus project check cell --json
+clickplusplus project build-config cell --out system.bin --json
+clickplusplus project deploy cell --port COM4 --with-config --with-nodered --commit --json
 ```
 
-`C2-01CPU` has no option slots. The `-2` CPUs have two, which is the count written in those CPU descriptions. Recording a slot does not download a slot configuration.
+Standalone Type-2 (`0x02`) config synthesis and patching (zero CLICK GUI required):
 
-From Python:
-
-```python
-from clickplusplus import load_ladder, type1_image
-
-image = type1_image(load_ladder("program.ladder"))
+```bash
+clickplusplus config build --out cfg.bin --cpu C2-01CPU-2 --ip 192.168.1.10 --option-slot 1=C2-14D1 --option-slot 2=C2-NRED --io-slot 1=C0-16NE3 --json
+clickplusplus config set-slots cfg.bin --out cfg2.bin --option-slot 1=C2-14D2 --json
+clickplusplus config set-serial cfg2.bin --out cfg3.bin --port-num 3 --protocol modbus --baud 19200 --parity even --node 5 --timeout-ms 500 --json
+clickplusplus config set-ethernet cfg3.bin --out cfg4.bin --ip 192.168.1.20 --name Cell2 --json
+clickplusplus config inspect cfg4.bin --json
+clickplusplus config write cfg4.bin --port COM4 --commit --json
 ```
-
-JSON input is `{"rungs": [[{"mnemonic": "LD", "operand": "C1"}]]}`.
 
 ## Addresses
+
+All 16 CLICK memory classes bijectively encode to ladder address words matching CLICK 3.92 `Compile.dll`:
 
 - `DS1`–`DS4500`: `n - 1` (`0x0000`–`0x1193`)
 - `DD1`–`DD1000`: `4500 + 2 * (n - 1)` (`0x1194`–`0x1962`)
@@ -74,29 +98,33 @@ JSON input is `{"rungs": [[{"mnemonic": "LD", "operand": "C1"}]]}`.
 - `X` and `Y` slot banks (`1`–`16`, `21`–`36`, `101`–`116`…`801`–`816`): `base + (k // 100) * 32 + (k % 100)` (`base = 0xC000` for `X`, `0xC400` for `Y`, `k = n - 1`, `k -= 4` for `20 <= k <= 35`)
 - `T1`–`T500`: `0xC800 + (n - 1)`; `CT1`–`CT250`: `0xCC00 + (n - 1)`; `C1`–`C2000`: `0xD000 | (n - 1)`; `SC1`–`SC1000`: `0xF000 + (n - 1)`
 
-Timers (`TMR`/`TMRI`/`ATMR`/`ATMRI` × ms/`.S`/`.M`/`.H`/`.D`) and counters (`UCNT`/`DCNT`/`UDCNT`) use the even opcode for register setpoints (e.g., `UCNT CT1 DS401` → `0x0080`) and the odd opcode (`| 1`) for constant presets (e.g., `TMR T1 250` → `0x0051`, `UCNT.D CT2 32000` → `0x0081`). Block coils (`BOUT`/`BSET`/`BRST` + `.Y`/`P`) and `SR` encode as `[opcode, start, 0xFFFF, end]`. Compare contacts, math, drum, search, send/receive, motion, and email are not encoded yet.
+## USB, Ethernet, Modbus & Node-RED
 
-## USB & Ethernet
-
-Default port `/dev/ttyACM0` on Linux; on Windows pass `--port COM4` (use `.\bin\clickplusplus ports --json` to list detected ports). For Ethernet KOP UDP `25425`, pass `--host <IP>` instead of `--port`. Close CLICK Programming Software before opening a USB COM port.
+Default port `/dev/ttyACM0` on Linux; on Windows pass `--port COM4` (`.\bin\clickplusplus ports --json`). For Ethernet KOP UDP `25425`, pass `--host <IP>`. Close CLICK Programming Software before opening a USB COM port.
 
 | Command | Effect |
 | --- | --- |
 | `ports --json` | List available USB serial ports. |
 | `discover --json` | Broadcast KOP UDP 25425 discovery for C2 CPUs and C2-NRED option modules. |
 | `slots --host IP --json` | Read live installed option-slot modules in RUN mode (`0x43 0x0C30`). |
-| `identity [--port COM4 \| --host IP] --json` | Read 46-byte CPU identity. Byte 5 `0x7D` means transfer mode. |
+| `status --host IP --json` | Read live PLC diagnostics: RUN/STOP mode, firmware, `SD1` error code + active `SC` error flags, scan time, RTC, Port 1 IP/MAC/link, and installed option slots. |
+| `rtc get\|set --host IP [--now \| --datetime ISO] [--commit] --json` | Read (`SD19..26`) or set (`SD29..36` + `SC53`/`SC55`) the PLC Real-Time Clock over Modbus TCP. |
+| `identity [--port COM4 \| --host IP] --json` | Read 46-byte CPU identity (`mode_name`: `stop`, `run`, or `transfer`). |
+| `mode run\|stop --commit --json` | Switch PLC operating mode (`0x65 0x10 0x82` RUN / `0x80` STOP). |
 | `read --out cpu.bin [--user U --password P] --json` | Read the type-1 file (in transfer mode, or in RUN mode with `--user`/`--password`). |
 | `write program.ladder --commit --json` | Download ladder (preserving the CPU's 16-byte flash bank header) and require exact readback match. |
-| `transfer --commit --json` | Enter transfer mode (`0x10 0xFE`). Sends nothing when byte 5 is already `0x7D`. |
+| `transfer --commit --json` | Auto-stop RUN if needed and enter transfer mode (`0x10 0xFE`). Sends nothing when already `0x7D`. |
 | `reset --commit --json` | Reboot out of transfer mode back to normal RUN/STOP mode (`0x0F 0x00`). |
-| `config read/inspect/set-ethernet/write` | Read, inspect, patch Ethernet Port 1 settings, or write validated type-2 system configs (`--commit`). |
+| `config read/inspect/build/set-ethernet/set-slots/set-serial/write` | Read, inspect, synthesize from scratch, patch, or write validated type-2 system configs (`--commit`). |
 | `modbus read/write --host IP ADDR` | Read or write (`--commit`) runtime PLC memory over Modbus TCP port 502. |
+| `nodered status/pull/inspect/validate/diff/scaffold/push` | Full `C2-NRED` Node-RED flow lifecycle over HTTP 1880 (native `CLICK Read`/`Write`/`SystemInfo`, safety validator refusing direct `Y`/`X` writes, pre-deploy backup, and readback ID verification). |
 
-`transfer` resets the USB link when it sends. Writes are hard-restricted to file types `0x01` (ladder) and `0x02` (system config); there is no firmware (`0x05`), factory block (`0x06`), factory-default, or clear-memory command.
+Writes are hard-restricted to file types `0x01` (ladder) and `0x02` (system config); there is no firmware (`0x05`), factory block (`0x06`), factory-default, or clear-memory command.
 
 ## What was checked
 
-- `examples/bench.ladder`: reproduces the 922-byte bench `C2-01CPU` type-1 image (`sha256` `763ef4514a3d529704549ae802834d14f8c47556c94b0d97a0d93f54228e7c84`, CRC-32 `0xE284459D`), live-verified for read/write over both Windows USB (`COM4`) and Ethernet KOP UDP 25425.
-- `examples/machine1_prod.ladder`: captured read-only in RUN mode from a production `C2-01CPU-2` (Slot 1 `C2-14D1`, Slot 2 `C2-NRED`), re-encoded bit-for-bit (`CRC-32` `0xB2D8DAC7`, 924-byte Type-1 `sha256` `27cea7d80fdcbed084f8cabb2542a6c1f7d4a488ee6d2ca412791314b076bb50`), live-verified for write + readback + `reset` + dynamic-preamble modified write (`0x872C4403`) + exact restore on 2026-12-09.
-- `unittest` (54 tests) and `mypy src` (0 errors) cover the encoder, dynamic preamble, type-2 config, KOP Ethernet, Modbus TCP, Win32 serial backend, and scripted downloads offline.
+- `examples/bench.ladder`: reproduces the 922-byte bench `C2-01CPU` type-1 image (`sha256` `763ef4514a3d529704549ae802834d14f8c47556c94b0d97a0d93f54228e7c84`, CRC-32 `0xE284459D`), live-verified over Windows USB (`COM4`) and Ethernet KOP UDP 25425.
+- `examples/machine1_prod.ladder`: reproduces the live production `C2-01CPU-2` program bit-for-bit (`CRC-32` `0xB2D8DAC7`), live-verified via one-command `project deploy --with-config --commit` from RUN mode with exact readback match.
+- **Live Silicon Execution (`C2-01CPU-2` + `C2-14D1` + `C2-NRED`)**: verified real PLC scan execution over Modbus TCP for `COPY` constants, `MATH` integer & float32 (`SQRT(16.0) + 2.5 = 6.5`), `LMATH` hex/bitwise, Compare contacts (`LD.EQ` + `AND.GT`), `FILL`, `SER.EQ`, `PACK`/`UNPACK`, `FOR`/`NEXT`, `CALL`/`SLBL`/`SRET`, `rtc set --now`, `mode stop`/`mode run` (`0x80`/`0x82`), synthesized Type-2 config clearing `SD1=102`, and `C2-NRED` scaffold/validate/push/HTTP API readback/restore.
+- `build_config(...)`: synthesizes a clean 120,144-byte Type-2 system config from scratch that reproduces the live production `C2-01CPU-2` Type-2 body (`120,128` bytes, CRC-32 `0x93A12BC1`) bit-for-bit.
+- `unittest` (78 tests) and `mypy src` (0 errors) cover all instructions, Math RPN compilation/decompilation, Compare, Search, `CALL`/`SLBL` & `FOR`/`NEXT` backpatching, Type-2 config synthesis, diagnostics/RTC, Node-RED authoring/validation/deployment, project deploy, KOP Ethernet, Modbus TCP, and Win32 serial transport.

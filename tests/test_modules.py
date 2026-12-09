@@ -106,7 +106,7 @@ class ProjectHardwareTests(unittest.TestCase):
             self.assertEqual(document["slots"], [])
         areas = {row["id"]: row["status"] for row in coverage()}
         self.assertEqual(areas["modules"], "catalog")
-        self.assertEqual(areas["io-modules"], "partial")
+        self.assertEqual(areas["io-modules"], "proven")
 
 
 if __name__ == "__main__":
